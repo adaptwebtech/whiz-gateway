@@ -376,3 +376,12 @@ Mapa de cada feature para seus arquivos. Autoritativo para descoberta (evita `gr
 | Ingestão (modificado) | `src/webhook/webhook.service.ts` (persist antes de resolver inbox) · `src/webhook/webhook-erro-persistido.reg.spec.ts` (novo) |
 | Glossário | `src/meta-error-logs/context.md` |
 | Guia operacional | `docs/GUIA-GATEWAY.md` §7.1 |
+
+## painel-ui-modais-filtros
+
+> Painel `/ui`: criar/editar em modal, detalhe de Mensagens Mortas e Erros da Meta, busca, filtros, ordenação, paginação, "lembrar credenciais" e tema escuro. Contrato com o backend inalterado. Spec: [`docs/specs/2026-12-16-painel-ui-modais-filtros.md`](../specs/2026-12-16-painel-ui-modais-filtros.md) · Impl: [`docs/implementation/2026-12-16-painel-ui-modais-filtros.md`](../implementation/2026-12-16-painel-ui-modais-filtros.md)
+
+| Camada | Arquivos |
+|---|---|
+| Painel (modificado) | `src/ui/public/index.html` |
+| Teste de contrato (novo) | `src/ui/ui-painel-contrato.spec.ts` |
