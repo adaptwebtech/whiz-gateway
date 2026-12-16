@@ -146,6 +146,9 @@ Painel CRUD estático servido pelo próprio gateway. SPA autocontido: Alpine.js 
 - Rota base ou verbo alterado → ajustar `base`/capacidades (`updateFields: null` desabilita editar, `canDelete: false` esconde excluir).
 - Guard alterado → ajustar `auth` (`'admin'` | `'apikey'` | `'both'`).
 - Recurso CRUD novo → adicionar entrada em `RESOURCES`. Recurso removido → remover a entrada.
+- Lista com `limit`/`offset` → `paged: true`; filtros da lista → `filters`; detalhe sem edição → `canView: true`.
+
+`src/ui/ui-painel-contrato.spec.ts` roda o script do painel contra controllers e DTOs reais e falha se os campos divergirem.
 
 Considere o painel parte do contrato do recurso: DTO e UI andam juntos (item da fase 4 do pipeline). Divergência = bug.
 

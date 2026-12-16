@@ -64,9 +64,15 @@ npm run start:dev
 
 Front-end mínimo de CRUD servido pelo próprio gateway — SPA autocontido (**Alpine.js** + **Pico CSS** via CDN, sem build nem dependências novas). Consome os endpoints REST do gateway.
 
-**Recursos expostos:** Ambientes, Inboxes, Chaves de API (criar/listar/revogar), Flow Callbacks, Redirecionamentos de Webhooks, Mensagens Mortas (listar/excluir).
+**Recursos expostos:** Ambientes, Inboxes, Chaves de API (criar/listar/revogar), Flow Callbacks, Redirecionamentos de Webhooks, Mensagens Mortas (listar/reenviar/excluir), Erros da Meta (somente leitura).
 
-**Autenticação:** informe no topo da página o **Admin Bearer** (`ADMIN_API_KEY`) e/ou a **x-api-key**. Ficam no `localStorage` do navegador e são anexados (`Authorization: Bearer` + `x-api-key`) em toda requisição; cada recurso usa a credencial que seu guard exige.
+**Autenticação:** botão **Credenciais**, no topo: **Admin Bearer** (`ADMIN_API_KEY`) e/ou **x-api-key**. São anexadas (`Authorization: Bearer` + `x-api-key`) em toda requisição; cada recurso usa a credencial que seu guard exige. Com **Lembrar credenciais** marcado ficam no `localStorage` (texto puro); desmarcado, no `sessionStorage`, e somem ao fechar a aba.
+
+**Listas:** busca, filtros, ordenação e paginação rodam no navegador, sobre os registros carregados. Mensagens Mortas e Erros da Meta são lidos em lotes de 200, até 1000; havendo mais, o total aparece como `1000+` e **Carregar mais** busca outros 1000.
+
+**Datas:** exibidas no fuso do navegador (ícone de relógio) ou no escolhido em **Filtros → fuso horário** (ícone de globo). O fuso vale também para o filtro, a busca e o formulário; **Ver** mostra o horário ajustado e o original em UTC.
+
+**Edição:** criar e editar abrem modal. Campo apagado na edição é omitido do `PATCH` (o valor antigo fica), exceto os `clearable`, enviados como `null`. Limpar `id_ambiente` ou `data_expiracao` de um redirecionamento pede confirmação: ele passa a valer para todos os ambientes ou a nunca expirar.
 
 **Arquivos:**
 
@@ -74,6 +80,7 @@ Front-end mínimo de CRUD servido pelo próprio gateway — SPA autocontido (**A
 |---|---|
 | `src/ui/ui.controller.ts` | Rota `GET /ui` (sem guard) que serve o HTML |
 | `src/ui/public/index.html` | SPA — definição dos recursos na const `RESOURCES` |
+| `src/ui/ui-painel-contrato.spec.ts` | Executa o script do painel contra os controllers e DTOs reais |
 | `nest-cli.json` (`compilerOptions.assets`) | Copia `ui/public/**/*` para `dist/` no build |
 
 ### ⚠️ Manter o painel em sincronia com o schema/regras
@@ -84,6 +91,9 @@ O painel faz parte do contrato de cada recurso. **Toda alteração em schema, ro
 - Rota base ou verbo alterado → ajustar `base` e capacidades (`updateFields: null` remove edição; `canDelete: false` esconde exclusão).
 - Guard alterado → ajustar `auth`: `'admin'` (Bearer), `'apikey'` (x-api-key) ou `'both'`.
 - Recurso CRUD novo → nova entrada em `RESOURCES`; recurso removido → remover a entrada.
+- Lista com `limit`/`offset` → `paged: true`. Filtros da lista → `filters`. Recurso sem edição, mas com detalhe → `canView: true`.
+
+`ui-painel-contrato.spec.ts` falha se os campos do painel e os dos DTOs divergirem.
 
 As colunas da tabela são derivadas automaticamente das chaves da resposta, então adicionar campo apenas de leitura no `ResponseDto` não exige mudança no painel — mas campos de escrita, sim.
 

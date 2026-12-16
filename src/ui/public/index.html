@@ -5,43 +5,287 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Whiz Gateway — Painel</title>
     <link rel="icon" type="image/png" href="/ui/whiz-badge.png" />
+    <script>
+      // Antes do CSS, para a página não piscar no tema errado. 'auto' segue o sistema.
+      window.applyTheme = function () {
+        let t = 'auto';
+        try {
+          t = localStorage.getItem('whizGwTheme') || 'auto';
+        } catch (e) {}
+        if (t === 'auto')
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      };
+      window.applyTheme();
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', window.applyTheme);
+    </script>
+    <!-- 2.1.1 é a última versão do Pico (repositório arquivado): fixada, com SRI. -->
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.1.1/css/pico.min.css"
+      integrity="sha384-L1dWfspMTHU/ApYnFiMz2QID/PlP1xCW9visvBdbEkOLkSSWsP6ZJWhPw6apiXxU"
+      crossorigin="anonymous"
     />
     <script
       defer
-      src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"
+      integrity="sha384-xIMl+lkjsDN8G/RIDBscY4bn6EwDgUiYfxXAt02gtaARqjJCvekwd9j1fMnY6n5x"
+      crossorigin="anonymous"
     ></script>
     <style>
+      :root[data-theme='light'] {
+        --pico-background-color: #f5f5f8;
+        --pico-primary: #b00a62;
+        --pico-primary-hover: #8d084e;
+        --pico-primary-background: #c80b70;
+        --pico-primary-border: #c80b70;
+        --pico-primary-hover-background: #a8095e;
+        --pico-primary-hover-border: #a8095e;
+        --pico-primary-underline: rgba(200, 11, 112, 0.5);
+        --pico-primary-focus: rgba(200, 11, 112, 0.25);
+        --gw-surface: #fff;
+        --gw-border: #e1e3ea;
+        --gw-hover: #f7f1f5;
+        --gw-chip: #fbe7f1;
+        --gw-chip-text: #8d084e;
+        --gw-ok-bg: #dcf3e5;
+        --gw-ok: #11603a;
+        --gw-err-bg: #fde4e4;
+        --gw-err: #96201f;
+        --gw-neutral-bg: #eceef3;
+        --gw-neutral: #474d5c;
+        --gw-warn-bg: #fdf0d0;
+        --gw-warn: #7a4b00;
+      }
+      :root[data-theme='dark'] {
+        --pico-background-color: #12141b;
+        --pico-primary: #f783bd;
+        --pico-primary-hover: #fba9d1;
+        --pico-primary-background: #c80b70;
+        --pico-primary-border: #c80b70;
+        --pico-primary-hover-background: #e01a84;
+        --pico-primary-hover-border: #e01a84;
+        --pico-primary-underline: rgba(247, 131, 189, 0.5);
+        --pico-primary-focus: rgba(247, 131, 189, 0.3);
+        --pico-card-background-color: #1a1d27;
+        --pico-form-element-background-color: #14161e;
+        --pico-form-element-border-color: #363c4d;
+        --gw-surface: #1a1d27;
+        --gw-border: #2c3140;
+        --gw-hover: #242836;
+        --gw-chip: #43203a;
+        --gw-chip-text: #fbc4df;
+        --gw-ok-bg: #173a29;
+        --gw-ok: #8fe0b2;
+        --gw-err-bg: #46201f;
+        --gw-err: #ffb3ae;
+        --gw-neutral-bg: #2b3040;
+        --gw-neutral: #c1c7d6;
+        --gw-warn-bg: #40310f;
+        --gw-warn: #ffd589;
+      }
       :root {
         --pico-font-size: 15px;
+        --pico-border-radius: 0.5rem;
       }
-      main {
-        padding-block: 1.5rem;
+      [x-cloak] {
+        display: none !important;
       }
-      .creds-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
+      .container-fluid {
+        max-width: 1600px;
+        margin-inline: auto;
       }
-      @media (max-width: 640px) {
-        .creds-grid {
-          grid-template-columns: 1fr;
-        }
+      h1,
+      h2 {
+        margin: 0;
       }
-      nav.tabs a {
-        cursor: pointer;
+
+      /* Tamanho compacto dos controles fora dos modais */
+      .compact button,
+      .compact input:not([type='checkbox']),
+      .compact select {
+        width: auto;
+        height: 2.3rem;
+        margin: 0;
+        padding: 0.3rem 0.8rem;
+        font-size: 0.88rem;
+        line-height: 1.3;
       }
-      nav.tabs a.active {
-        font-weight: 700;
+      .compact select {
+        padding-right: 2.2rem;
+      }
+      .compact input[type='search'] {
+        padding-left: 2.5rem;
+      }
+      .compact button {
+        white-space: nowrap;
+      }
+      button.plain {
+        background: none;
+        border-color: transparent;
+        color: var(--pico-primary);
+        box-shadow: none;
+      }
+      button.plain:hover {
         text-decoration: underline;
       }
+
+      /* Cabeçalho */
+      body > .topbar {
+        padding-block: 0;
+        background: var(--gw-surface);
+        border-bottom: 1px solid var(--gw-border);
+      }
+      .topbar > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        padding-block: 0.7rem;
+      }
+      .topbar img {
+        width: 2.2rem;
+        height: 2.2rem;
+        /* O "!" do selo é vazado: fundo branco para ele aparecer no tema escuro. */
+        background: radial-gradient(#fff 45%, transparent 46%);
+      }
+      .topbar h1 {
+        font-size: 1.15rem;
+        margin-right: auto;
+      }
+      .dot {
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        margin-right: 0.35rem;
+        border-radius: 50%;
+        background: #d99a1c;
+      }
+      .dot.on {
+        background: #26a566;
+      }
+      .tabs {
+        display: flex;
+        justify-content: flex-start;
+        gap: 0.25rem;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      .tabs button {
+        width: auto;
+        margin: 0;
+        padding: 0.6rem 0.85rem;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        background: none;
+        color: var(--pico-muted-color);
+        font-size: 0.92rem;
+        white-space: nowrap;
+      }
+      .tabs button:hover {
+        color: var(--pico-color);
+      }
+      .tabs button[aria-selected='true'] {
+        border-bottom-color: var(--pico-primary-background);
+        color: var(--pico-primary);
+        font-weight: 600;
+      }
+
+      main {
+        padding-block: 1.4rem;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .bar .grow {
+        flex: 1 1 16rem;
+      }
+      .title h2 {
+        font-size: 1.45rem;
+      }
+      .note {
+        max-width: 120ch;
+        margin: 0.3rem 0 0;
+        color: var(--pico-muted-color);
+        font-size: 0.88rem;
+      }
+      .card {
+        margin-top: 1rem;
+        border: 1px solid var(--gw-border);
+        border-radius: 0.75rem;
+        background: var(--gw-surface);
+        overflow: hidden;
+      }
+      .card > .bar {
+        padding: 0.75rem 1rem;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+        gap: 0.75rem;
+        padding: 0.9rem 1rem;
+        border-top: 1px solid var(--gw-border);
+      }
+      .filters label {
+        margin: 0;
+        font-size: 0.82rem;
+      }
+      .compact .filters input:not([type='checkbox']),
+      .compact .filters select {
+        width: 100%;
+        margin-top: 0.25rem;
+      }
+      .card > .chips {
+        padding-top: 0;
+      }
+      .compact .chip {
+        height: auto;
+        padding: 0.2rem 0.65rem;
+        border: 0;
+        border-radius: 1rem;
+        background: var(--gw-chip);
+        color: var(--gw-chip-text);
+        font-size: 0.82rem;
+      }
+
+      /* Tabela */
       .table-wrap {
         overflow-x: auto;
+        border-block: 1px solid var(--gw-border);
       }
       table {
-        font-size: 0.85rem;
+        margin: 0;
+        font-size: 0.87rem;
+      }
+      th,
+      td {
+        padding: 0.55rem 0.9rem;
+        border-color: var(--gw-border);
+        background: var(--gw-surface);
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .compact th button {
+        width: auto;
+        margin: 0;
+        height: auto;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--pico-muted-color);
+        font-size: 0.82rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .compact th button:hover,
+      .compact th[aria-sort] button {
+        color: var(--pico-primary);
       }
       td.cell {
         max-width: 22rem;
@@ -49,248 +293,765 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      /* Realce da linha sob o cursor em todas as tabelas.
-         Pico v2 não realça linhas por padrão; usamos a var de hover de dropdown
-         (segue o tema claro/escuro) com fallback neutro. */
+      td.cell.json {
+        max-width: 11rem;
+        font-family: var(--pico-font-family-monospace);
+        font-size: 0.78rem;
+      }
       tbody tr:hover td {
-        background-color: var(
-          --pico-dropdown-hover-background-color,
-          rgba(128, 128, 128, 0.14)
-        );
+        background: var(--gw-hover);
       }
       tbody tr.clickable {
         cursor: pointer;
       }
+      th.actions {
+        color: var(--pico-muted-color);
+        font-size: 0.82rem;
+      }
+      th.actions,
+      td.actions {
+        position: sticky;
+        right: 0;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .compact td.actions button {
+        width: auto;
+        margin: 0 0 0 0.25rem;
+        height: auto;
+        padding: 0.2rem 0.6rem;
+        font-size: 0.78rem;
+      }
+      button.danger {
+        border-color: var(--gw-err);
+        background: none;
+        color: var(--gw-err);
+      }
+      button.danger:hover {
+        background: var(--gw-err-bg);
+      }
+      .badge {
+        padding: 0.12rem 0.5rem;
+        border-radius: 1rem;
+        background: var(--gw-neutral-bg);
+        color: var(--gw-neutral);
+        font-size: 0.78rem;
+      }
+      .badge.yes {
+        background: var(--gw-ok-bg);
+        color: var(--gw-ok);
+      }
+      .muted {
+        color: var(--pico-muted-color);
+      }
+      .empty {
+        padding: 2.5rem 1rem;
+        text-align: center;
+      }
+      .pager {
+        justify-content: space-between;
+        font-size: 0.88rem;
+      }
+      .pager label {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0;
+      }
+      .compact .pager input {
+        width: 5.5rem;
+      }
       .msg {
-        padding: 0.5rem 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 1rem 0 0;
+        padding: 0.6rem 0.9rem;
         border-radius: var(--pico-border-radius);
-        margin-bottom: 1rem;
+        overflow-wrap: anywhere;
       }
       .msg.ok {
-        background: #d1e7dd;
-        color: #0f5132;
+        background: var(--gw-ok-bg);
+        color: var(--gw-ok);
       }
       .msg.err {
-        background: #f8d7da;
-        color: #842029;
+        background: var(--gw-err-bg);
+        color: var(--gw-err);
       }
-      .row-actions button {
-        padding: 0.15rem 0.5rem;
-        margin: 0;
-        font-size: 0.75rem;
+
+      /* Modais */
+      dialog article {
+        width: 100%;
+        max-width: 34rem;
+        border-radius: 0.75rem;
+        background: var(--gw-surface);
+      }
+      dialog article.wide {
+        max-width: 56rem;
+      }
+      dialog header h2 {
+        font-size: 1.15rem;
+      }
+      dialog footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
+      dialog footer button[type] {
         width: auto;
-        display: inline-block;
+        margin: 0;
+      }
+      dialog form {
+        margin: 0;
+      }
+      dialog .msg {
+        margin: 0 0 1rem;
+      }
+      dialog label small {
+        display: block;
+        margin-top: -0.6rem;
+        color: var(--pico-muted-color);
+      }
+      .warn {
+        margin: -0.5rem 0 1rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: var(--pico-border-radius);
+        background: var(--gw-warn-bg);
+        color: var(--gw-warn);
+        font-size: 0.85rem;
+      }
+      /* Data digitada pela metade: o navegador devolve '' e o filtro não vale. */
+      .filters small {
+        display: none;
+        color: var(--gw-err);
+      }
+      .filters input:invalid {
+        border-color: var(--gw-err);
+      }
+      .filters input:invalid + small {
+        display: block;
+      }
+
+      /* Fuso: relógio = horário do navegador; globo = fuso escolhido */
+      .tz-icon {
+        display: inline-flex;
+        margin-left: 0.35rem;
+        vertical-align: -0.15em;
+        color: var(--pico-muted-color);
+        cursor: help;
+      }
+      .tz-icon.on {
+        color: var(--pico-primary);
+      }
+      .tz-icon svg {
+        width: 1rem;
+        height: 1rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+      .tip {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        max-width: 23rem;
+        padding: 0.55rem 0.8rem;
+        border: 1px solid #454c60;
+        border-radius: var(--pico-border-radius);
+        background: #262a36;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        font-size: 0.82rem;
+        white-space: pre-line;
+        pointer-events: none;
       }
       code.reveal {
         display: block;
+        padding: 0.75rem;
         word-break: break-all;
-        padding: 0.5rem;
-        background: var(--pico-code-background-color);
+      }
+      .detail {
+        display: grid;
+        grid-template-columns: minmax(7rem, max-content) 1fr;
+        gap: 0.5rem 1.2rem;
+        margin: 0;
+        font-size: 0.9rem;
+      }
+      .detail dt {
+        color: var(--pico-muted-color);
+        font-weight: 400;
+      }
+      .detail dd {
+        min-width: 0;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .detail pre {
+        max-height: 20rem;
+        margin: 0;
+        padding: 0.75rem;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
       }
       .toast {
         position: fixed;
-        bottom: 1.25rem;
         right: 1.25rem;
+        bottom: 1.25rem;
         z-index: 1000;
         max-width: min(28rem, 90vw);
-        padding: 0.6rem 0.9rem;
+        padding: 0.7rem 1rem;
         border-radius: var(--pico-border-radius);
-        background: var(--pico-contrast-background, #333);
-        color: var(--pico-contrast-inverse, #fff);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+        background: #262a36;
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
         cursor: pointer;
-        font-size: 0.85rem;
+        font-size: 0.88rem;
+      }
+      @media (max-width: 640px) {
+        th.actions,
+        td.actions {
+          position: static;
+        }
+        .detail {
+          grid-template-columns: 1fr;
+          gap: 0.15rem;
+        }
+        .detail dd {
+          margin-bottom: 0.6rem;
+        }
       }
     </style>
   </head>
-  <body>
-    <main class="container" x-data="app()" x-init="init()">
-      <hgroup>
-        <h1>Whiz Gateway — Painel administrativo</h1>
-        <p>
-          CRUD dos recursos do gateway. Swagger completo em
-          <a href="/docs" target="_blank">/docs</a>.
-        </p>
-      </hgroup>
+  <body x-data="app()" x-cloak @scroll.window.capture="hideTip()">
+    <svg hidden>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
+      </symbol>
+    </svg>
+    <header class="topbar compact">
+      <div class="container-fluid">
+        <img src="/ui/whiz-badge.png" alt="" />
+        <h1>Whiz Gateway</h1>
+        <a href="/docs" target="_blank" rel="noopener">Swagger</a>
+        <button
+          type="button"
+          class="outline secondary"
+          @click="cycleTheme()"
+          x-text="'Tema: ' + themeLabel"
+        ></button>
+        <button type="button" class="outline secondary" @click="openCreds()">
+          <span class="dot" :class="{ on: hasCreds }"></span>Credenciais
+        </button>
+      </div>
+      <nav class="tabs container-fluid" role="tablist" aria-label="Recursos">
+        <template x-for="r in resources" :key="r.name">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="active === r.name"
+            @click="select(r.name)"
+            x-text="r.label"
+          ></button>
+        </template>
+      </nav>
+    </header>
 
-      <!-- Credenciais -->
-      <details open>
-        <summary><strong>Credenciais</strong></summary>
-        <div class="creds-grid">
-          <label
-            >Admin Bearer (<code>ADMIN_API_KEY</code>)
-            <input
-              type="password"
-              x-model="creds.admin"
-              @change="saveCreds()"
-              placeholder="usado em Ambientes, Inboxes, Chaves de API"
-            />
-          </label>
-          <label
-            >x-api-key
-            <input
-              type="password"
-              x-model="creds.apiKey"
-              @change="saveCreds()"
-              placeholder="usado em Flow Callbacks, Redirecionamentos, Mensagens Mortas"
-            />
+    <main class="container-fluid compact">
+      <div class="bar title">
+        <h2 class="grow" x-text="current.label"></h2>
+        <button
+          type="button"
+          x-show="current.createFields"
+          @click="openCreate()"
+          x-text="current.createTitle"
+        ></button>
+      </div>
+      <p class="note" x-show="current.note" x-text="current.note"></p>
+
+      <div
+        class="msg"
+        role="alert"
+        x-show="message.text"
+        :class="message.ok ? 'ok' : 'err'"
+      >
+        <span x-text="message.text"></span>
+        <button
+          type="button"
+          class="outline"
+          x-show="message.auth"
+          @click="openCreds()"
+        >
+          Informar credenciais
+        </button>
+      </div>
+
+      <section class="card">
+        <div class="bar">
+          <input
+            class="grow"
+            type="search"
+            aria-label="Buscar"
+            placeholder="Buscar em todos os campos…"
+            x-model="search"
+            @input.debounce.200ms="refresh(true)"
+          />
+          <button
+            type="button"
+            class="outline secondary"
+            x-show="search"
+            @click="search = ''; refresh(true)"
+          >
+            Limpar busca
+          </button>
+          <button
+            type="button"
+            class="outline"
+            :aria-expanded="showFilters"
+            @click="showFilters = !showFilters"
+            x-text="'Filtros' + (filterCount ? ' (' + filterCount + ')' : '')"
+          ></button>
+          <button
+            type="button"
+            class="outline secondary"
+            :aria-busy="loading"
+            :disabled="loading"
+            @click="load()"
+          >
+            Recarregar
+          </button>
+        </div>
+
+        <div class="filters" x-show="showFilters">
+          <template x-for="c in filterControls" :key="active + c.id">
+            <label>
+              <span x-text="c.label"></span>
+              <template x-if="c.type === 'select'">
+                <select x-model="filters[c.id]" @change="refresh(true)">
+                  <option value="">Todos</option>
+                  <template x-for="o in c.options" :key="o.value">
+                    <option
+                      :value="o.value"
+                      :selected="filters[c.id] === o.value"
+                      x-text="o.label"
+                    ></option>
+                  </template>
+                </select>
+              </template>
+              <template x-if="c.type !== 'select'">
+                <input
+                  :type="c.type"
+                  x-model="filters[c.id]"
+                  @input.debounce.200ms="refresh(true)"
+                />
+              </template>
+              <small>Preencha data e hora.</small>
+            </label>
+          </template>
+          <label x-show="hasDates">
+            fuso horário
+            <select :value="timezone" @change="setTimezone($event.target.value)">
+              <option value="" :selected="!timezone" x-text="'Navegador (' + browserZone + ')'"></option>
+              <template x-for="g in zoneGroups" :key="g.label">
+                <optgroup :label="g.label">
+                  <template x-for="z in g.zones" :key="z">
+                    <option :value="z" :selected="timezone === z" x-text="z"></option>
+                  </template>
+                </optgroup>
+              </template>
+            </select>
           </label>
         </div>
-        <small
-          >Guardadas apenas no <code>localStorage</code> deste navegador. Enviadas
-          em toda requisição; cada recurso usa a que seu guard exige.</small
-        >
-      </details>
 
-      <!-- Tabs -->
-      <nav class="tabs">
-        <ul>
-          <template x-for="r in resources" :key="r.name">
-            <li>
-              <a
-                :class="{ active: active === r.name }"
-                @click="select(r.name)"
-                x-text="r.label"
-              ></a>
-            </li>
+        <div class="bar chips" x-show="activeFilters.length || sort.key || zoneActive">
+          <template x-for="f in activeFilters" :key="f.id">
+            <button
+              type="button"
+              class="chip"
+              :aria-label="'Remover filtro ' + f.text"
+              @click="clearFilter(f.id)"
+              x-text="f.text + ' ✕'"
+            ></button>
           </template>
-        </ul>
-      </nav>
+          <button
+            type="button"
+            class="chip"
+            x-show="zoneActive"
+            aria-label="Voltar ao fuso do navegador"
+            @click="setTimezone('')"
+            x-text="'Fuso: ' + timezone + ' ✕'"
+          ></button>
+          <button
+            type="button"
+            class="chip"
+            x-show="sort.key"
+            aria-label="Remover ordenação"
+            @click="clearSort()"
+            x-text="'Ordem: ' + sort.key + (sort.dir === 'asc' ? ' ↑' : ' ↓') + ' ✕'"
+          ></button>
+          <button
+            type="button"
+            class="plain"
+            x-show="filterCount"
+            @click="clearFilters()"
+          >
+            Limpar filtros
+          </button>
+          <button type="button" class="plain" @click="clearAll()">Limpar tudo</button>
+        </div>
 
-      <template x-if="current">
-        <section>
-          <p x-show="current.note"><small x-text="current.note"></small></p>
+        <div class="table-wrap" :aria-busy="loading && !total">
+          <table x-show="rows.length">
+            <thead>
+              <tr>
+                <template x-for="c in columns" :key="c">
+                  <th
+                    scope="col"
+                    :aria-sort="sort.key === c ? (sort.dir === 'asc' ? 'ascending' : 'descending') : null"
+                  >
+                    <button
+                      type="button"
+                      @click="toggleSort(c)"
+                      x-text="c + (sort.key === c ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ' ↕')"
+                    ></button>
+                  </th>
+                </template>
+                <th scope="col" class="actions">ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="(row, i) in rows" :key="rowKey(row, i)">
+                <tr
+                  :class="{ clickable: current.updateFields || current.canView }"
+                  @click="onRowClick(row)"
+                >
+                  <template x-for="c in columns" :key="c">
+                    <td
+                      class="cell"
+                      :class="{ json: isJson(row[c]) }"
+                      :title="fmt(row[c])"
+                      @click="copyCell($event, row[c])"
+                    >
+                      <span :class="cellClass(c, row[c])" x-text="display(c, row[c])"></span>
+                      <template x-if="isDate(c, row[c])">
+                        <span
+                          class="tz-icon"
+                          :class="{ on: timezone }"
+                          role="img"
+                          title=""
+                          :aria-label="tzInfo(row[c])"
+                          @mouseenter="showTip($event, tzInfo(row[c]))"
+                          @mouseleave="hideTip()"
+                          @click.stop="showTip($event, tzInfo(row[c]))"
+                          ><svg aria-hidden="true">
+                            <use :href="timezone ? '#i-globe' : '#i-clock'"></use></svg
+                        ></span>
+                      </template>
+                    </td>
+                  </template>
+                  <td class="actions" @click.stop>
+                    <button
+                      type="button"
+                      x-show="current.canView"
+                      class="outline secondary"
+                      @click="openDetail(row)"
+                    >
+                      Ver
+                    </button>
+                    <button
+                      type="button"
+                      x-show="current.canTest"
+                      class="outline secondary"
+                      @click="testEndpoint(row)"
+                    >
+                      Testar
+                    </button>
+                    <button
+                      type="button"
+                      x-show="current.canResend"
+                      class="outline"
+                      @click="resend(row)"
+                    >
+                      Reenviar
+                    </button>
+                    <button
+                      type="button"
+                      x-show="current.updateFields"
+                      class="outline"
+                      @click="openEdit(row)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      x-show="current.canDelete"
+                      class="danger"
+                      @click="remove(row)"
+                    >
+                      Excluir
+                    </button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="empty muted" x-show="!rows.length">
+            <span
+              x-text="loading ? 'Carregando…' : total ? 'Nenhum registro corresponde à busca e aos filtros.' : 'Sem registros.'"
+            ></span>
+          </div>
+        </div>
 
-          <!-- Mensagem -->
-          <template x-if="message.text">
-            <div class="msg" :class="message.ok ? 'ok' : 'err'">
-              <span x-text="message.text"></span>
+        <div class="bar pager">
+          <div class="bar">
+            <span role="status" x-text="rangeText"></span>
+            <button
+              type="button"
+              class="outline secondary"
+              x-show="truncated"
+              :disabled="loading"
+              title="Busca, filtros e ordenação só alcançam os registros carregados"
+              @click="loadMore()"
+            >
+              Carregar mais
+            </button>
+          </div>
+          <label>
+            Itens por página
+            <select
+              :value="customPageSize ? 'custom' : String(pageSize)"
+              @change="$event.target.value === 'custom' ? (customPageSize = true) : setPageSize($event.target.value)"
+            >
+              <template x-for="n in pageSizes" :key="n">
+                <option :value="n" :selected="!customPageSize && n === pageSize" x-text="n"></option>
+              </template>
+              <option value="custom" :selected="customPageSize">Outro…</option>
+            </select>
+            <input
+              type="number"
+              min="1"
+              max="500"
+              aria-label="Quantidade de itens por página"
+              x-show="customPageSize"
+              :value="pageSize"
+              @change="setPageSize($event.target.value, true); $event.target.value = pageSize"
+            />
+          </label>
+          <div class="bar">
+            <button type="button" class="outline secondary" aria-label="Primeira página" :disabled="page <= 1" @click="goTo(1)">«</button>
+            <button type="button" class="outline secondary" :disabled="page <= 1" @click="goTo(page - 1)">Anterior</button>
+            <span x-text="'Página ' + page + ' de ' + pageCount"></span>
+            <button type="button" class="outline secondary" :disabled="page >= pageCount" @click="goTo(page + 1)">Próxima</button>
+            <button type="button" class="outline secondary" aria-label="Última página" :disabled="page >= pageCount" @click="goTo(pageCount)">»</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Criar / editar -->
+    <dialog id="dlg-form" aria-labelledby="dlg-form-title" @close="resetForm()">
+      <article>
+        <header>
+          <button type="button" aria-label="Fechar" rel="prev" @click="closeDialog('dlg-form')"></button>
+          <h2
+            id="dlg-form-title"
+            x-text="editingId !== null ? current.editTitle : current.createTitle"
+          ></h2>
+          <small class="muted" x-show="editingId !== null" x-text="editingId"></small>
+        </header>
+        <form id="form-resource" @submit.prevent="submitForm()">
+          <div class="msg err" role="alert" x-show="formError" x-text="formError"></div>
+          <template x-for="f in formFields()" :key="(editingId ?? 'novo') + f.key">
+            <div>
+              <label>
+                <span x-text="f.label + (f.required ? ' *' : '')"></span>
+                <input
+                  :type="inputType(f)"
+                  x-model="form[f.key]"
+                  :required="isRequired(f)"
+                  :placeholder="f.placeholder || ''"
+                />
+                <small x-show="fieldHint(f)" x-text="fieldHint(f)"></small>
+              </label>
+              <p class="warn" role="alert" x-show="fieldWarning(f)" x-text="fieldWarning(f)"></p>
             </div>
           </template>
+        </form>
+        <footer>
+          <button type="button" class="secondary outline" @click="closeDialog('dlg-form')">
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="form-resource"
+            :aria-busy="saving"
+            :disabled="saving"
+            x-text="editingId !== null ? 'Salvar' : 'Criar'"
+          ></button>
+        </footer>
+      </article>
+    </dialog>
 
-          <!-- Chave crua recém-criada (api-keys) -->
-          <template x-if="createdSecret">
-            <article>
-              <strong>Chave criada — copie agora (exibida só uma vez):</strong>
-              <code class="reveal" x-text="createdSecret"></code>
-            </article>
+    <!-- Detalhe (recursos sem criação nem edição no backend) -->
+    <dialog id="dlg-detail" aria-labelledby="dlg-detail-title" @close="detail = null">
+      <article class="wide">
+        <header>
+          <button type="button" aria-label="Fechar" rel="prev" @click="closeDialog('dlg-detail')"></button>
+          <h2 id="dlg-detail-title" x-text="current.detailTitle"></h2>
+        </header>
+        <dl class="detail">
+          <template x-for="k in detailKeys" :key="k">
+            <div style="display: contents">
+              <dt x-text="k"></dt>
+              <dd>
+                <template x-if="isJson(detail[k])">
+                  <pre x-text="JSON.stringify(detail[k], null, 2)"></pre>
+                </template>
+                <template x-if="isDate(k, detail[k])">
+                  <div>
+                    <div>
+                      <span x-text="display(k, detail[k])"></span>
+                      <span class="tz-icon" :class="{ on: timezone }" aria-hidden="true"
+                        ><svg><use :href="timezone ? '#i-globe' : '#i-clock'"></use></svg
+                      ></span>
+                      <small
+                        class="muted"
+                        x-text="(timezone ? 'ajustado para ' : 'fuso do navegador, ') + zoneLabel(detail[k])"
+                      ></small>
+                    </div>
+                    <div>
+                      <code x-text="detail[k]"></code>
+                      <small class="muted">original, em UTC</small>
+                    </div>
+                  </div>
+                </template>
+                <template x-if="!isJson(detail[k]) && !isDate(k, detail[k])">
+                  <span :class="cellClass(k, detail[k])" x-text="display(k, detail[k])"></span>
+                </template>
+              </dd>
+            </div>
           </template>
+        </dl>
+        <footer>
+          <button
+            type="button"
+            class="danger"
+            x-show="current.canDelete"
+            @click="remove(detail)"
+          >
+            Excluir
+          </button>
+          <button
+            type="button"
+            class="outline secondary"
+            @click="copyText(JSON.stringify(detail, null, 2)); copied = true"
+            x-text="copied ? 'Copiado' : 'Copiar JSON'"
+          ></button>
+          <button type="button" x-show="current.canResend" @click="resend(detail)">
+            Reenviar
+          </button>
+        </footer>
+      </article>
+    </dialog>
 
-          <!-- Formulário create/update -->
-          <template x-if="current.createFields || current.updateFields">
-            <article>
-              <header>
-                <strong
-                  x-text="editingId ? ('Editar ' + editingId) : ('Novo ' + current.label)"
-                ></strong>
-              </header>
-              <form @submit.prevent="submitForm()">
-                <template x-for="f in formFields()" :key="f.key">
-                  <label>
-                    <span x-text="f.label + (f.required ? ' *' : '')"></span>
-                    <input
-                      :type="inputType(f)"
-                      x-model="form[f.key]"
-                      :required="f.required && !editingId"
-                      :placeholder="f.placeholder || ''"
-                    />
-                  </label>
-                </template>
-                <div class="grid">
-                  <button type="submit" x-text="editingId ? 'Salvar' : 'Criar'"></button>
-                  <button
-                    type="button"
-                    class="secondary"
-                    x-show="editingId"
-                    @click="cancelEdit()"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </form>
-            </article>
-          </template>
+    <!-- Credenciais -->
+    <dialog id="dlg-creds" aria-labelledby="dlg-creds-title">
+      <article>
+        <header>
+          <button type="button" aria-label="Fechar" rel="prev" @click="closeDialog('dlg-creds')"></button>
+          <h2 id="dlg-creds-title">Credenciais</h2>
+        </header>
+        <form id="form-creds" @submit.prevent="submitCreds()">
+          <label>
+            Admin Bearer (<code>ADMIN_API_KEY</code>)
+            <input type="password" autocomplete="off" x-model="credsForm.admin" />
+            <small>Ambientes, Inboxes e Chaves de API.</small>
+          </label>
+          <label>
+            x-api-key
+            <input type="password" autocomplete="off" x-model="credsForm.apiKey" />
+            <small
+              >Inboxes, Flow Callbacks, Redirecionamentos, Mensagens Mortas e Erros da
+              Meta.</small
+            >
+          </label>
+          <label>
+            <input type="checkbox" x-model="credsForm.remember" />
+            Lembrar credenciais neste navegador
+          </label>
+          <p class="muted">
+            <small
+              x-text="credsForm.remember
+                ? 'Ficam gravadas em texto puro neste navegador. Não use em computador compartilhado.'
+                : 'Valem só para esta aba e somem quando ela for fechada.'"
+            ></small>
+          </p>
+        </form>
+        <footer>
+          <button type="button" class="danger" x-show="hasCreds" @click="forgetCreds()">
+            Esquecer
+          </button>
+          <button type="submit" form="form-creds">Salvar</button>
+        </footer>
+      </article>
+    </dialog>
 
-          <!-- Lista -->
-          <div class="grid">
-            <button class="outline" @click="load()" x-text="loading ? 'Carregando…' : 'Recarregar lista'"></button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <template x-for="c in columns" :key="c">
-                    <th x-text="c"></th>
-                  </template>
-                  <th>ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                <template x-for="(row, i) in items" :key="rowKey(row, i)">
-                  <tr
-                    :class="{ clickable: current.updateFields }"
-                    @click="onRowClick(row)"
-                  >
-                    <template x-for="c in columns" :key="c">
-                      <td
-                        class="cell"
-                        :title="fmt(row[c])"
-                        x-text="fmt(row[c])"
-                        @click="copyCell($event, row[c])"
-                      ></td>
-                    </template>
-                    <td class="row-actions" @click.stop>
-                      <button
-                        x-show="current.canTest"
-                        class="outline"
-                        @click="testEndpoint(row)"
-                      >
-                        testar
-                      </button>
-                      <button
-                        x-show="current.canResend"
-                        @click="resend(row)"
-                      >
-                        reenviar
-                      </button>
-                      <button
-                        x-show="current.updateFields"
-                        class="secondary"
-                        @click="startEdit(row)"
-                      >
-                        editar
-                      </button>
-                      <button
-                        x-show="current.canDelete"
-                        class="contrast"
-                        @click="remove(row)"
-                      >
-                        excluir
-                      </button>
-                    </td>
-                  </tr>
-                </template>
-                <template x-if="!items.length">
-                  <tr>
-                    <td :colspan="columns.length + 1"><em>Sem registros.</em></td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </template>
+    <!-- Chave crua recém-criada (api-keys) -->
+    <dialog id="dlg-secret" aria-labelledby="dlg-secret-title" @cancel.prevent @close="createdSecret = ''">
+      <article>
+        <header><h2 id="dlg-secret-title">Chave criada</h2></header>
+        <p>Copie agora. Ela não poderá ser exibida de novo.</p>
+        <code class="reveal" x-text="createdSecret"></code>
+        <footer>
+          <button type="button" class="outline secondary" @click="closeDialog('dlg-secret')">
+            Já copiei, fechar
+          </button>
+          <button
+            type="button"
+            @click="copyText(createdSecret); copied = true"
+            x-text="copied ? 'Copiada' : 'Copiar chave'"
+          ></button>
+        </footer>
+      </article>
+    </dialog>
 
-      <!-- Toast mínimo (sem deps): clique para dispensar, expira em 5s -->
-      <div
-        class="toast"
-        x-show="toast.show"
-        @click="hideToast()"
-        x-text="toast.text"
-        x-transition.opacity
-        role="status"
-      ></div>
-    </main>
+    <!-- Confirmação -->
+    <dialog id="dlg-confirm" aria-labelledby="dlg-confirm-title" @close="answer(false)">
+      <article>
+        <header><h2 id="dlg-confirm-title" x-text="confirmation.title"></h2></header>
+        <p style="overflow-wrap: anywhere; white-space: pre-line" x-text="confirmation.text"></p>
+        <footer>
+          <button type="button" class="secondary outline" @click="answer(false)">Cancelar</button>
+          <button type="button" @click="answer(true)" x-text="confirmation.action"></button>
+        </footer>
+      </article>
+    </dialog>
+
+    <!-- Dica dos ícones de fuso: fixa na tela, para a tabela não a cortar -->
+    <div
+      id="tip"
+      class="tip"
+      popover="manual"
+      :style="{ left: tip.x + 'px', top: tip.y + 'px' }"
+      x-text="tip.text"
+    ></div>
+
+    <!-- Toast: clique para dispensar, expira em 5s -->
+    <div
+      class="toast"
+      x-show="toast.show"
+      @click="hideToast()"
+      x-text="toast.text"
+      x-transition.opacity
+      role="status"
+    ></div>
 
     <script>
       // ============================================================
@@ -300,11 +1061,23 @@
       //  auth: 'apikey'  -> x-api-key
       //  auth: 'both'    -> aceita admin OU api-key (AdminOrApiKeyGuard)
       //  field.type: text | url | number | datetime
+      //  field.hint: ajuda exibida sob o campo
+      //  field.clearable: em branco na edição, envia null (os demais são omitidos)
+      //  field.clearWarning: efeito de limpar o campo; exige confirmação ao salvar
+      //  filters: filtros da lista (type: text | select | date). Só no navegador.
+      //  paged: o endpoint aceita `limit`/`offset` e devolve 50 por padrão
+      //  canView: abre o detalhe; detailOnly: colunas que só aparecem nele
       // ============================================================
       const RESOURCES = [
         {
           name: 'ambientes',
           label: 'Ambientes',
+          createTitle: 'Novo ambiente',
+          editTitle: 'Editar ambiente',
+          filters: [
+            { key: 'nome', type: 'text' },
+            { key: 'url', type: 'text' },
+          ],
           base: '/ambientes',
           idField: 'id',
           auth: 'admin',
@@ -323,6 +1096,17 @@
         {
           name: 'inboxes',
           label: 'Inboxes',
+          detailTitle: 'Inbox',
+          canView: true,
+          createTitle: 'Nova inbox',
+          editTitle: 'Editar inbox',
+          filters: [
+            { key: 'id_ambiente', type: 'select' },
+            { key: 'nome', type: 'text' },
+            { key: 'pid', type: 'text' },
+            { key: 'waba_id', type: 'text' },
+            { key: 'data', type: 'date' },
+          ],
           base: '/inboxes',
           idField: 'id',
           auth: 'both',
@@ -344,6 +1128,13 @@
         {
           name: 'api-keys',
           label: 'Chaves de API',
+          detailTitle: 'Chave de API',
+          canView: true,
+          createTitle: 'Nova chave de API',
+          filters: [
+            { key: 'name', type: 'text' },
+            { key: 'data', type: 'date' },
+          ],
           base: '/api-keys',
           idField: 'uid',
           auth: 'admin',
@@ -358,6 +1149,14 @@
         {
           name: 'flow-callbacks',
           label: 'Flow Callbacks',
+          detailTitle: 'Flow callback',
+          canView: true,
+          createTitle: 'Novo flow callback',
+          editTitle: 'Editar flow callback',
+          filters: [
+            { key: 'url', type: 'text' },
+            { key: 'data', type: 'date' },
+          ],
           base: '/wpp-flow-callbacks',
           idField: 'uid',
           auth: 'apikey',
@@ -370,24 +1169,69 @@
         {
           name: 'redirecionamentos',
           label: 'Redirecionamentos',
+          detailTitle: 'Redirecionamento',
+          canView: true,
+          createTitle: 'Novo redirecionamento',
+          editTitle: 'Editar redirecionamento',
+          filters: [
+            { key: 'id_ambiente', type: 'select' },
+            { key: 'url', type: 'text' },
+            { key: 'data_expiracao', type: 'date' },
+            { key: 'data', type: 'date' },
+          ],
           base: '/redirecionamentos-webhooks',
           idField: 'uid',
           auth: 'apikey',
           canDelete: true,
           createFields: [
             { key: 'url', label: 'url', type: 'url', required: true },
-            { key: 'id_ambiente', label: 'id_ambiente (opcional)', type: 'number' },
-            { key: 'data_expiracao', label: 'data_expiracao (opcional)', type: 'datetime' },
+            {
+              key: 'id_ambiente',
+              label: 'id_ambiente (opcional)',
+              type: 'number',
+              hint: 'Em branco, vale para todos os ambientes.',
+            },
+            {
+              key: 'data_expiracao',
+              label: 'data_expiracao (opcional)',
+              type: 'datetime',
+              hint: 'Em branco, o redirecionamento expira em 15 minutos.',
+            },
           ],
           updateFields: [
             { key: 'url', label: 'url', type: 'url' },
-            { key: 'id_ambiente', label: 'id_ambiente', type: 'number' },
-            { key: 'data_expiracao', label: 'data_expiracao', type: 'datetime' },
+            {
+              key: 'id_ambiente',
+              label: 'id_ambiente',
+              type: 'number',
+              clearable: true,
+              hint: 'Em branco, vale para todos os ambientes.',
+              clearWarning:
+                'Sem id_ambiente, este redirecionamento passa a receber os webhooks de todos os ambientes.',
+            },
+            {
+              key: 'data_expiracao',
+              label: 'data_expiracao',
+              type: 'datetime',
+              clearable: true,
+              hint: 'Em branco, nunca expira.',
+              clearWarning:
+                'Sem data_expiracao, este redirecionamento nunca expira: fica ativo até ser excluído.',
+            },
           ],
         },
         {
           name: 'dead-letter',
           label: 'Mensagens Mortas',
+          detailTitle: 'Mensagem morta',
+          canView: true,
+          paged: true,
+          filters: [
+            { key: 'status', type: 'select' },
+            { key: 'reenviado', type: 'select' },
+            { key: 'id_inbox', type: 'text' },
+            { key: 'data', type: 'date' },
+          ],
           base: '/dead-letter',
           idField: 'id',
           auth: 'apikey',
@@ -400,55 +1244,259 @@
         {
           name: 'meta-error-logs',
           label: 'Erros da Meta',
+          detailTitle: 'Erro da Meta',
+          canView: true,
+          paged: true,
+          // Só no detalhe (e na busca): não cabem na tabela.
+          detailOnly: ['id', 'url', 'corpo', 'requisicao', 'job_id'],
+          filters: [
+            { key: 'origem', type: 'select' },
+            { key: 'status', type: 'select' },
+            { key: 'codigo_meta', type: 'select' },
+            { key: 'metodo', type: 'select' },
+            { key: 'chave', type: 'text' },
+            { key: 'referencia', type: 'text' },
+            { key: 'job_id', type: 'text' },
+            { key: 'data', type: 'date' },
+          ],
           base: '/meta-error-logs',
           idField: 'chave',
           auth: 'apikey',
           canDelete: false,
-          note: 'Somente leitura. O corpo inteiro do erro da Meta, guardado por 14 dias. Cobre tanto as chamadas de saída quanto as falhas assíncronas que chegam por webhook (origem webhook-status, com o wamid em referencia e o código em codigo_meta). A chave (ERRMETA-…) sai no log do gateway — cole-a na URL para abrir um registro: /meta-error-logs/<chave>. Filtros: ?origem= ?status= ?codigo_meta= ?referencia= ?job_id=.',
+          note: 'Somente leitura. Corpo inteiro do erro da Meta, guardado por 14 dias: chamadas de saída e falhas que chegam por webhook (origem webhook-status, com o wamid em referencia). Busque pela chave ERRMETA-… que sai no log do gateway.',
           createFields: null,
           updateFields: null,
         },
       ];
 
+      const PAGE_SIZES = [10, 25, 50, 100];
+      const MAX_PAGE_SIZE = 500;
+      const BATCH = 200; // máximo de `limit` nos DTOs de listagem paginada
+      const LOAD_STEP = 1000; // quantos registros carregar antes de perguntar
+      const EMPTY = '__vazio__';
+      const DATE_KEYS = ['data', 'data_expiracao'];
+      const THEMES = { auto: 'automático', light: 'claro', dark: 'escuro' };
+
+      const store = {
+        get(area, key) {
+          try {
+            return area().getItem(key);
+          } catch (e) {
+            return null;
+          }
+        },
+        set(area, key, value) {
+          try {
+            if (value === null) area().removeItem(key);
+            else area().setItem(key, value);
+          } catch (e) {}
+        },
+      };
+      const LOCAL = () => localStorage;
+      const SESSION = () => sessionStorage;
+
+      // Minúsculas e sem acento, para busca e filtro de texto.
+      const norm = (s) =>
+        String(s)
+          .normalize('NFD')
+          .replace(/[̀-ͯ]/g, '')
+          .toLowerCase();
+
+      // ---------- fuso horário ('' = o do navegador) ----------
+      const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const COMMON_ZONES = [
+        'UTC',
+        'America/Sao_Paulo',
+        'America/Manaus',
+        'America/Cuiaba',
+        'America/Rio_Branco',
+        'America/Noronha',
+        'Europe/Lisbon',
+      ];
+      const ZONE_GROUPS = [
+        { label: 'Frequentes', zones: COMMON_ZONES },
+        {
+          label: 'Todos',
+          zones: (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []).filter(
+            (z) => !COMMON_ZONES.includes(z),
+          ),
+        },
+      ];
+      // Criar um DateTimeFormat é caro, e a tabela formata milhares de datas.
+      const formatters = {};
+      const dateParts = (date, zone) => {
+        const key = zone || BROWSER_ZONE;
+        formatters[key] ||= new Intl.DateTimeFormat('en-US', {
+          timeZone: key,
+          hourCycle: 'h23',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
+        return Object.fromEntries(
+          formatters[key].formatToParts(new Date(date)).map((p) => [p.type, p.value]),
+        );
+      };
+      const formatDate = (date, zone) => {
+        const p = dateParts(date, zone);
+        return `${p.day}/${p.month}/${p.year}, ${p.hour}:${p.minute}:${p.second}`;
+      };
+      // Minutos à frente do UTC naquele instante (muda com o horário de verão).
+      const zoneOffset = (date, zone) => {
+        const p = dateParts(date, zone);
+        const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+        return Math.round((wall - new Date(date).getTime()) / 60000);
+      };
+      const offsetLabel = (minutes) => {
+        const abs = Math.abs(minutes);
+        const rest = abs % 60 ? ':' + String(abs % 60).padStart(2, '0') : '';
+        return 'UTC' + (minutes < 0 ? '−' : '+') + Math.floor(abs / 60) + rest;
+      };
+      // Instante -> valor de <input type="datetime-local"> no fuso, e o inverso.
+      const toZonedInput = (date, zone) => {
+        const p = dateParts(date, zone);
+        return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+      };
+      const fromZonedInput = (value, zone) => {
+        const wall = new Date(value + 'Z').getTime();
+        const guess = wall - zoneOffset(wall, zone) * 60000;
+        // Segunda passada: perto da virada do horário de verão a primeira erra.
+        return new Date(wall - zoneOffset(guess, zone) * 60000);
+      };
+
       function app() {
+        // Fora do estado reativo de propósito: são até milhares de payloads.
+        let raw = []; // [{ row, text }], na ordem devolvida pelo backend
+        let loadSeq = 0;
+        let answerFn = null;
+
         return {
           resources: RESOURCES,
           active: RESOURCES[0].name,
           creds: { admin: '', apiKey: '' },
-          items: [],
+          credsForm: { admin: '', apiKey: '', remember: false },
+          theme: 'auto',
+
           columns: [],
-          form: {},
-          editingId: null,
+          rows: [],
+          total: 0,
+          filteredTotal: 0,
+          truncated: false,
+          maxRows: LOAD_STEP,
           loading: false,
-          message: { text: '', ok: true },
+
+          search: '',
+          filters: {},
+          filterControls: [],
+          showFilters: false,
+          timezone: '',
+          browserZone: BROWSER_ZONE,
+          zoneGroups: ZONE_GROUPS,
+          tip: { text: '', x: 0, y: 0 },
+          sort: { key: '', dir: 'asc' },
+          page: 1,
+          pageCount: 1,
+          pageSize: 25,
+          pageSizes: PAGE_SIZES,
+          customPageSize: false,
+
+          form: {},
+          initialForm: {},
+          editingRow: null,
+          editingId: null,
+          formError: '',
+          saving: false,
+
+          detail: null,
           createdSecret: '',
+          copied: false,
+          confirmation: { title: '', text: '', action: '' },
+          message: { text: '', ok: true, auth: false },
           toast: { show: false, text: '' },
           toastTimer: null,
 
           get current() {
             return this.resources.find((r) => r.name === this.active);
           },
+          get hasCreds() {
+            return !!(this.creds.admin || this.creds.apiKey);
+          },
+          get themeLabel() {
+            return THEMES[this.theme];
+          },
 
-          init() {
+          async init() {
+            const theme = store.get(LOCAL, 'whizGwTheme');
+            if (THEMES[theme]) this.theme = theme;
+            const size = store.get(LOCAL, 'whizGwPageSize');
+            if (size) this.setPageSize(size);
+            this.readCreds();
+            if (!this.hasCreds) this.openCreds();
+            await this.load();
+          },
+
+          cycleTheme() {
+            const names = Object.keys(THEMES);
+            this.theme = names[(names.indexOf(this.theme) + 1) % names.length];
+            store.set(LOCAL, 'whizGwTheme', this.theme);
+            window.applyTheme();
+          },
+
+          // ---------- credenciais ----------
+          readCreds() {
+            const saved = store.get(LOCAL, 'whizGwCreds');
             try {
-              const s = JSON.parse(localStorage.getItem('whizGwCreds') || '{}');
-              this.creds.admin = s.admin || '';
-              this.creds.apiKey = s.apiKey || '';
+              const s = JSON.parse(saved || store.get(SESSION, 'whizGwCreds') || '{}');
+              this.creds = { admin: s.admin || '', apiKey: s.apiKey || '' };
             } catch (e) {}
-            this.load();
+            this.credsForm = { ...this.creds, remember: !!saved };
           },
-          saveCreds() {
-            localStorage.setItem('whizGwCreds', JSON.stringify(this.creds));
+          saveCreds(remember) {
+            const value = this.hasCreds ? JSON.stringify(this.creds) : null;
+            store.set(LOCAL, 'whizGwCreds', remember ? value : null);
+            store.set(SESSION, 'whizGwCreds', remember ? null : value);
+          },
+          openCreds() {
+            Object.assign(this.credsForm, this.creds);
+            this.openDialog('dlg-creds');
+          },
+          async submitCreds() {
+            const { admin, apiKey, remember } = this.credsForm;
+            this.creds = { admin, apiKey };
+            this.saveCreds(remember);
+            this.closeDialog('dlg-creds');
+            await this.load();
+          },
+          async forgetCreds() {
+            this.credsForm = { admin: '', apiKey: '', remember: false };
+            await this.submitCreds();
           },
 
-          select(name) {
-            this.active = name;
-            this.cancelEdit();
-            this.createdSecret = '';
-            this.message.text = '';
-            this.load();
+          // ---------- modais ----------
+          openDialog(id) {
+            const el = document.getElementById(id);
+            if (el && !el.open) el.showModal();
+          },
+          closeDialog(id) {
+            const el = document.getElementById(id);
+            if (el && el.open) el.close();
+          },
+          ask(title, text, action) {
+            this.confirmation = { title, text, action };
+            this.openDialog('dlg-confirm');
+            return new Promise((resolve) => (answerFn = resolve));
+          },
+          answer(yes) {
+            const resolve = answerFn;
+            answerFn = null;
+            this.closeDialog('dlg-confirm');
+            if (resolve) resolve(yes);
           },
 
+          // ---------- HTTP ----------
           headers() {
             const h = { 'Content-Type': 'application/json' };
             if (this.creds.admin) h['Authorization'] = 'Bearer ' + this.creds.admin;
@@ -474,42 +1522,275 @@
                     ? data.message.join('; ')
                     : data.message
                   : res.statusText;
-              throw new Error(res.status + ' — ' + detail);
+              const err = new Error(res.status + ' — ' + detail);
+              err.status = res.status;
+              throw err;
             }
             return data;
           },
 
+          // ---------- carga ----------
+          async select(name) {
+            this.active = name;
+            this.maxRows = LOAD_STEP;
+            this.search = '';
+            this.filters = {};
+            this.sort = { key: '', dir: 'asc' };
+            this.setRows([], false);
+            this.page = 1;
+            await this.load();
+          },
+
           async load() {
+            // Trocar de aba durante a carga não pode pôr os dados de um recurso
+            // na tabela de outro: só a última carga escreve.
+            const seq = ++loadSeq;
             this.loading = true;
-            this.message.text = '';
+            this.setMsg('', true);
             try {
-              const data = await this.req('GET', this.current.base);
-              this.items = Array.isArray(data) ? data : data ? [data] : [];
-              this.columns = this.deriveColumns();
+              const { list, truncated } = await this.fetchList(this.current);
+              if (seq === loadSeq) this.setRows(list, truncated);
             } catch (e) {
-              this.items = [];
-              this.columns = [];
-              this.setMsg(e.message, false);
+              if (seq !== loadSeq) return;
+              this.setRows([], false);
+              this.fail(e);
             } finally {
-              this.loading = false;
+              if (seq === loadSeq) this.loading = false;
             }
+          },
+
+          async fetchList(resource) {
+            if (!resource.paged) {
+              const data = await this.req('GET', resource.base);
+              const list = Array.isArray(data) ? data : data ? [data] : [];
+              return { list, truncated: false };
+            }
+            // Registro novo entre dois lotes empurra o offset e repete linhas:
+            // o Map por id descarta a repetição.
+            const byId = new Map();
+            let offset = 0;
+            let last = BATCH;
+            while (last === BATCH && offset < this.maxRows) {
+              const data = await this.req(
+                'GET',
+                resource.base + '?limit=' + BATCH + '&offset=' + offset,
+              );
+              for (const row of data) byId.set(row[resource.idField], row);
+              last = data.length;
+              offset += BATCH;
+            }
+            return { list: [...byId.values()], truncated: last === BATCH };
+          },
+
+          async loadMore() {
+            this.maxRows += LOAD_STEP;
+            await this.load();
+          },
+
+          setRows(list, truncated) {
+            raw = list.map((row) => ({ row, text: this.searchText(row) }));
+            this.total = raw.length;
+            this.truncated = truncated;
+            this.columns = this.deriveColumns();
+            this.filterControls = this.buildFilterControls();
+            this.refresh();
+          },
+
+          searchText(row) {
+            return norm(
+              Object.entries(row)
+                .map(([k, v]) => this.fmt(v) + ' ' + this.display(k, v))
+                .join(' '),
+            );
           },
 
           deriveColumns() {
-            const set = [];
-            for (const row of this.items) {
-              for (const k of Object.keys(row || {})) {
-                if (k === 'del') continue;
-                if (!set.includes(k)) set.push(k);
-              }
+            const hidden = ['del', ...(this.current.detailOnly || [])];
+            const set = new Set();
+            for (const { row } of raw) {
+              for (const k of Object.keys(row)) if (!hidden.includes(k)) set.add(k);
             }
-            return set;
+            return [...set];
           },
 
+          // ---------- busca, filtros, ordenação e paginação ----------
+          buildFilterControls() {
+            return this.current.filters.flatMap((f) => {
+              if (f.type === 'date') {
+                return [
+                  { id: f.key + ':de', key: f.key, label: f.key + ' de', type: 'datetime-local' },
+                  { id: f.key + ':ate', key: f.key, label: f.key + ' até', type: 'datetime-local' },
+                ];
+              }
+              const control = { id: f.key, key: f.key, label: f.key, type: f.type };
+              if (f.type === 'select') {
+                const values = new Set(raw.map(({ row }) => this.filterValue(row[f.key])));
+                // O valor escolhido continua na lista mesmo que suma dos dados.
+                if (this.filters[f.key]) values.add(this.filters[f.key]);
+                control.options = [...values]
+                  .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }))
+                  .map((value) => ({ value, label: this.filterLabel(value) }));
+              }
+              return [control];
+            });
+          },
+          filterValue(v) {
+            return v === null || v === undefined ? EMPTY : String(v);
+          },
+          filterLabel(value) {
+            return { [EMPTY]: '(vazio)', true: 'sim', false: 'não' }[value] || value;
+          },
+          get activeFilters() {
+            return this.filterControls
+              .filter((c) => this.filters[c.id])
+              .map((c) => {
+                let value = this.filters[c.id];
+                if (c.type === 'select') value = this.filterLabel(value);
+                if (c.type === 'datetime-local') {
+                  const [day, time] = value.split('T');
+                  value = day.split('-').reverse().join('/') + ' ' + time;
+                }
+                return { id: c.id, text: c.label + ': ' + value };
+              });
+          },
+          matches(row, control) {
+            const wanted = this.filters[control.id];
+            const v = row[control.key];
+            if (control.type === 'select') return this.filterValue(v) === wanted;
+            if (control.type === 'text') return norm(this.fmt(v)).includes(norm(wanted.trim()));
+            if (!v) return false;
+            const limit = fromZonedInput(wanted, this.timezone).getTime();
+            // "até 10:30" inclui o minuto inteiro.
+            return control.id.endsWith(':de')
+              ? new Date(v).getTime() >= limit
+              : new Date(v).getTime() < limit + 60000;
+          },
+          compare(a, b) {
+            if (typeof a === 'number' && typeof b === 'number') return a - b;
+            return this.fmt(a).localeCompare(this.fmt(b), 'pt-BR', { numeric: true });
+          },
+
+          refresh(resetPage) {
+            // A linha sob o cursor pode sumir sem disparar mouseleave.
+            this.hideTip();
+            const term = norm(this.search.trim());
+            const controls = this.filterControls.filter((c) => this.filters[c.id]);
+            const list = raw
+              .filter((r) => !term || r.text.includes(term))
+              .map((r) => r.row)
+              .filter((row) => controls.every((c) => this.matches(row, c)));
+
+            const { key, dir } = this.sort;
+            if (key) {
+              const sign = dir === 'asc' ? 1 : -1;
+              const blank = (v) => v === null || v === undefined || v === '';
+              list.sort((x, y) => {
+                // Vazios ficam no fim nas duas direções.
+                if (blank(x[key]) || blank(y[key])) return blank(x[key]) - blank(y[key]);
+                return sign * this.compare(x[key], y[key]);
+              });
+            }
+
+            this.filteredTotal = list.length;
+            this.pageCount = Math.max(1, Math.ceil(list.length / this.pageSize));
+            this.page = resetPage ? 1 : Math.min(Math.max(1, this.page), this.pageCount);
+            const start = (this.page - 1) * this.pageSize;
+            this.rows = list.slice(start, start + this.pageSize);
+          },
+
+          get rangeText() {
+            const all = this.total + (this.truncated ? '+' : '');
+            const narrowed = !!this.search.trim() || this.activeFilters.length > 0;
+            const first = this.rows.length ? (this.page - 1) * this.pageSize + 1 : 0;
+            const last = this.rows.length ? first + this.rows.length - 1 : 0;
+            return (
+              'Mostrando ' + first + '–' + last + ' de ' +
+              (narrowed ? this.filteredTotal + ' (filtrado de ' + all + ')' : all)
+            );
+          },
+
+          toggleSort(key) {
+            // crescente -> decrescente -> ordem original
+            if (this.sort.key !== key) this.sort = { key, dir: 'asc' };
+            else if (this.sort.dir === 'asc') this.sort = { key, dir: 'desc' };
+            else this.sort = { key: '', dir: 'asc' };
+            this.refresh(true);
+          },
+          clearSort() {
+            this.sort = { key: '', dir: 'asc' };
+            this.refresh(true);
+          },
+          clearFilter(id) {
+            this.filters[id] = '';
+            this.refresh(true);
+          },
+          clearFilters() {
+            this.filters = {};
+            this.setTimezone('');
+          },
+          clearAll() {
+            this.search = '';
+            this.sort = { key: '', dir: 'asc' };
+            this.clearFilters();
+          },
+
+          get hasDates() {
+            return this.current.filters.some((f) => f.type === 'date');
+          },
+          get zoneActive() {
+            return this.hasDates && !!this.timezone;
+          },
+          get filterCount() {
+            return this.activeFilters.length + (this.zoneActive ? 1 : 0);
+          },
+          setTimezone(zone) {
+            this.timezone = zone;
+            // A busca alcança a data como ela aparece na tela.
+            for (const r of raw) r.text = this.searchText(r.row);
+            this.refresh(true);
+          },
+          zoneLabel(date) {
+            const zone = this.timezone || BROWSER_ZONE;
+            return zone + ' (' + offsetLabel(zoneOffset(date, zone)) + ')';
+          },
+          tzInfo(date) {
+            const state = this.timezone
+              ? 'Ajustado para o fuso escolhido: ' + this.zoneLabel(date) + '.'
+              : 'Nenhum fuso escolhido: exibido no fuso deste navegador, ' +
+                this.zoneLabel(date) +
+                '. Para mudar, use Filtros.';
+            return state + '\nOriginal (UTC): ' + date;
+          },
+          showTip(event, text) {
+            const box = event.currentTarget.getBoundingClientRect();
+            const x = Math.max(8, Math.min(box.left, window.innerWidth - 380));
+            this.tip = { text, x, y: box.bottom + 6 };
+            const el = document.getElementById('tip');
+            if (el.showPopover && !el.matches(':popover-open')) el.showPopover();
+          },
+          hideTip() {
+            const el = document.getElementById('tip');
+            if (el && el.hidePopover && el.matches(':popover-open')) el.hidePopover();
+          },
+          goTo(page) {
+            this.page = page;
+            this.refresh();
+          },
+          setPageSize(value, custom) {
+            const n = Math.floor(Number(value));
+            if (!(n >= 1)) return;
+            this.pageSize = Math.min(n, MAX_PAGE_SIZE);
+            this.customPageSize = !!custom || !PAGE_SIZES.includes(this.pageSize);
+            store.set(LOCAL, 'whizGwPageSize', String(this.pageSize));
+            this.refresh(true);
+          },
+
+          // ---------- formulário ----------
           formFields() {
             return (
-              (this.editingId ? this.current.updateFields : this.current.createFields) ||
-              []
+              (this.editingId !== null
+                ? this.current.updateFields
+                : this.current.createFields) || []
             );
           },
           inputType(f) {
@@ -517,6 +1798,26 @@
             if (f.type === 'url') return 'url';
             if (f.type === 'datetime') return 'datetime-local';
             return 'text';
+          },
+          isRequired(f) {
+            // Sempre booleano: o Alpine trata `undefined` em `:required` como
+            // true, e o navegador passaria a exigir os campos opcionais.
+            return !!f.required && this.editingId === null;
+          },
+          fieldHint(f) {
+            // Em edição, campo apagado é omitido do PATCH: o valor antigo fica.
+            if (this.isErased(f) && !f.clearable) return 'Em branco, o valor atual é mantido.';
+            const zone = this.timezone || BROWSER_ZONE;
+            return [f.type === 'datetime' ? 'Horário em ' + zone + '.' : '', f.hint]
+              .filter(Boolean)
+              .join(' ');
+          },
+          isErased(f) {
+            const before = this.initialForm[f.key];
+            return before !== undefined && before !== '' && this.form[f.key] === '';
+          },
+          fieldWarning(f) {
+            return f.clearWarning && this.isErased(f) ? f.clearWarning : '';
           },
 
           buildBody() {
@@ -528,82 +1829,119 @@
                 // omitido. Mas para os `clearable` isso tornava IMPOSSÍVEL apagar
                 // um valor já gravado pela tela: só dava para trocar, nunca
                 // limpar. Nesses, em edição, o branco vira `null` explícito.
-                if (f.clearable && this.editingId) body[f.key] = null;
+                if (f.clearable && this.editingId !== null) body[f.key] = null;
                 continue;
               }
               if (f.type === 'number') v = Number(v);
-              else if (f.type === 'datetime') v = new Date(v).toISOString();
+              else if (f.type === 'datetime') {
+                // Data intocada volta exatamente como veio: o input não guarda
+                // segundos, e reconverter mudaria o valor gravado.
+                const untouched = this.editingRow && v === this.initialForm[f.key];
+                v = untouched ? this.editingRow[f.key] : fromZonedInput(v, this.timezone).toISOString();
+              }
               body[f.key] = v;
             }
             return body;
           },
 
-          async submitForm() {
-            try {
-              const body = this.buildBody();
-              if (this.editingId) {
-                await this.req('PATCH', this.current.base + '/' + this.editingId, body);
-                this.setMsg('Atualizado.', true);
-              } else {
-                const created = await this.req('POST', this.current.base, body);
-                const sf = this.current.secretField;
-                if (sf && created && created[sf]) this.createdSecret = created[sf];
-                this.setMsg('Criado.', true);
-              }
-              this.cancelEdit();
-              await this.load();
-            } catch (e) {
-              this.setMsg(e.message, false);
-            }
+          openCreate() {
+            this.resetForm();
+            this.openDialog('dlg-form');
           },
-
-          onRowClick(row) {
-            // Clicar na linha (fora dos botões de ação) abre o editor in-place.
-            // Sem updateFields (ex.: Mensagens Mortas, Chaves) a linha é inerte.
-            if (this.current.updateFields) this.startEdit(row);
-          },
-
-          startEdit(row) {
+          openEdit(row) {
+            this.resetForm();
+            this.editingRow = row;
             this.editingId = row[this.current.idField];
-            this.form = {};
             for (const f of this.current.updateFields || []) {
               let v = row[f.key];
-              if (f.type === 'datetime' && v) {
-                v = new Date(v).toISOString().slice(0, 16);
-              }
+              if (f.type === 'datetime' && v) v = toZonedInput(v, this.timezone);
               this.form[f.key] = v == null ? '' : v;
             }
-            this.createdSecret = '';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            this.initialForm = { ...this.form };
+            this.openDialog('dlg-form');
           },
-          cancelEdit() {
+          resetForm() {
+            this.editingRow = null;
             this.editingId = null;
             this.form = {};
+            this.initialForm = {};
+            this.formError = '';
+          },
+
+          async submitForm() {
+            if (this.saving) return;
+            this.saving = true;
+            this.formError = '';
+            const resource = this.current;
+            const editing = this.editingId !== null;
+            let saved = null;
+            const warnings = this.formFields().map((f) => this.fieldWarning(f)).filter(Boolean);
+            if (warnings.length && !(await this.ask('Salvar sem estes dados?', warnings.join('\n'), 'Salvar mesmo assim'))) {
+              this.saving = false;
+              return;
+            }
+            try {
+              const body = this.buildBody();
+              saved = editing
+                ? await this.req('PATCH', resource.base + '/' + this.editingId, body)
+                : await this.req('POST', resource.base, body);
+            } catch (e) {
+              this.formError = e.message;
+              return;
+            } finally {
+              this.saving = false;
+            }
+            this.closeDialog('dlg-form');
+            this.resetForm();
+            const secret = !editing && resource.secretField && saved && saved[resource.secretField];
+            if (secret) {
+              this.createdSecret = secret;
+              this.copied = false;
+              this.openDialog('dlg-secret');
+            }
+            this.showToast(editing ? 'Atualizado.' : 'Criado.');
+            await this.load();
+          },
+
+          // ---------- ações da linha ----------
+          onRowClick(row) {
+            if (this.current.updateFields) this.openEdit(row);
+            else if (this.current.canView) this.openDetail(row);
+          },
+          openDetail(row) {
+            this.detail = row;
+            this.copied = false;
+            this.openDialog('dlg-detail');
+          },
+          get detailKeys() {
+            return this.detail ? Object.keys(this.detail).filter((k) => k !== 'del') : [];
           },
 
           async remove(row) {
             const id = row[this.current.idField];
-            if (!confirm('Excluir ' + id + ' ?')) return;
-            try {
-              await this.req('DELETE', this.current.base + '/' + id);
-              this.setMsg('Excluído.', true);
-              await this.load();
-            } catch (e) {
-              this.setMsg(e.message, false);
-            }
+            const name = row.nome || row.name || row.url;
+            const text = name ? name + ' (' + id + ')' : String(id);
+            if (!(await this.ask('Excluir registro?', text, 'Excluir'))) return;
+            await this.act('DELETE', '/' + id, 'Excluído.');
           },
 
           async resend(row) {
             const id = row[this.current.idField];
-            if (!confirm('Reenviar a mensagem ' + id + ' ao ambiente da inbox?'))
-              return;
+            const text = 'A mensagem ' + id + ' será enviada de novo ao ambiente da inbox.';
+            if (!(await this.ask('Reenviar mensagem?', text, 'Reenviar'))) return;
+            await this.act('POST', '/' + id + '/resend', 'Reenviada.');
+          },
+
+          async act(method, path, done) {
+            this.closeDialog('dlg-detail');
             try {
-              await this.req('POST', this.current.base + '/' + id + '/resend');
-              this.setMsg('Reenviada.', true);
-              await this.load();
+              await this.req(method, this.current.base + path);
             } catch (e) {
-              this.setMsg(e.message, false);
+              this.fail(e);
+              return;
             }
+            this.showToast(done);
+            await this.load();
           },
 
           async testEndpoint(row) {
@@ -615,7 +1953,7 @@
                 : 'inalcançável: ' + (r.error || 'sem resposta');
               this.setMsg(r.url + ' — ' + label, r.reachable);
             } catch (e) {
-              this.setMsg(e.message, false);
+              this.fail(e);
             }
           },
 
@@ -675,8 +2013,28 @@
             if (typeof v === 'object') return JSON.stringify(v);
             return String(v);
           },
+          isJson(v) {
+            return v !== null && typeof v === 'object';
+          },
+          display(key, v) {
+            if (v === null || v === undefined || v === '') return '—';
+            if (typeof v === 'boolean') return v ? 'sim' : 'não';
+            if (this.isDate(key, v)) return formatDate(v, this.timezone);
+            return this.fmt(v);
+          },
+          isDate(key, v) {
+            return DATE_KEYS.includes(key) && !!v && !isNaN(new Date(v));
+          },
+          cellClass(key, v) {
+            if (v === null || v === undefined || v === '') return 'muted';
+            if (typeof v === 'boolean') return v ? 'badge yes' : 'badge';
+            return key === 'status' || key === 'origem' ? 'badge' : '';
+          },
           setMsg(text, ok) {
-            this.message = { text, ok };
+            this.message = { text, ok, auth: false };
+          },
+          fail(e) {
+            this.message = { text: e.message, ok: false, auth: e.status === 401 };
           },
         };
       }
