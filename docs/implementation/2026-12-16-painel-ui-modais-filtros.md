@@ -16,6 +16,22 @@ Só `src/ui/public/index.html`. Nenhuma rota, DTO ou guard foi alterado.
   mudança no que vai ao backend: `id_ambiente` e `data_expiracao` em branco agora seguem como `null`.
 - Fuso: `formatDate`, `zoneOffset`, `toZonedInput` e `fromZonedInput` usam só `Intl`. Trocar o fuso refaz o
   texto de busca, porque a busca alcança a data como ela aparece na tela.
+- Altura da tabela: `watchTable()` observa o conteúdo com `ResizeObserver` e escreve a altura em `#table-box`,
+  que tem a transição. Na troca de aba, `tab` (aba marcada) muda na hora e `active` (recurso na tela) só depois
+  de a tabela fechar; `tabSeq` descarta cliques intermediários.
+- Realce da aba: um único `.tab-highlight`, posicionado por `moveTabHighlight()`; em tela estreita a faixa de
+  abas rola até a escolhida.
+- Barras de rolagem: `::-webkit-scrollbar` onde existe e `scrollbar-color` nos demais (Firefox).
+- Trava de rolagem com modal aberto: só CSS, `:root:has(dialog[open])`, então vale para qualquer forma de
+  fechar (botão, Esc, código). `scrollbar-gutter: stable` evita que a página pule de largura.
+- Degradê da rolagem horizontal: `watchEdges()` marca `data-left`/`data-right` em cada `.edges`, e uma máscara
+  CSS faz o resto. Na tabela, com a coluna de ações fixa, o degradê da direita nasce nela
+  (`.actions::before`).
+- Linhas em cascata: animação CSS na inserção do `<tr>`. Como as linhas têm chave, só as novas animam.
+- Modais: fade só em CSS (`@starting-style` e `allow-discrete`); navegador sem suporte abre e fecha sem fade. O
+  estado do modal é refeito ao abrir, não ao fechar, para o conteúdo não piscar durante a saída.
+- `whileBusy()` marca a ação por recurso e linha; é o que liga o spinner e barra o clique repetido.
+- Ícones: `<symbol>` no topo do `<body>`; o de cada aba vem de `icon` em `RESOURCES`.
 - Pico CSS 2.1.1 e Alpine 3.17.6 fixados com SRI. As URLs anteriores (`@2` e `@3`) já resolviam para essas
   mesmas versões.
 

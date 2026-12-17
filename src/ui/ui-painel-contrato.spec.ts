@@ -63,6 +63,10 @@ interface Painel {
   message: { text: string };
   rangeText: string;
   timezone: string;
+  now: number;
+  saving: boolean;
+  isBusy(action: string, row: Row): boolean;
+  isExpired(key: string, v: unknown): boolean;
   ask: (title: string, text: string) => Promise<boolean>;
   init(): Promise<void>;
   select(name: string): Promise<void>;
@@ -534,6 +538,44 @@ describe('Painel /ui — contrato com o backend', () => {
       method: 'GET',
       path: '/ambientes/7/test',
     });
+  });
+
+  it('AC-13: redirecionamento expirado segue a regra do backend', async () => {
+    const p = await abrir('redirecionamentos');
+    p.now = new Date('2026-12-17T12:00:00.000Z').getTime();
+    const expirou = (v: unknown) => p.isExpired('data_expiracao', v);
+    expect(expirou('2026-12-17T11:59:59.999Z')).toBe(true);
+    expect(expirou('2026-12-17T12:00:00.000Z')).toBe(true);
+    expect(expirou('2026-12-17T12:00:00.001Z')).toBe(false);
+    expect(expirou(null)).toBe(false);
+    expect(p.isExpired('data', '2020-01-01T00:00:00.000Z')).toBe(false);
+  });
+
+  it('AC-14: ação em andamento é sinalizada e não repete', async () => {
+    const row = { id: 'u5' };
+    const p = await abrir('dead-letter');
+    const primeira = p.remove(row);
+    const segunda = p.remove(row);
+    await new Promise((r) => setImmediate(r));
+    expect(p.isBusy('delete', row)).toBe(true);
+    expect(p.isBusy('delete', { id: 'outra' })).toBe(false);
+    await Promise.all([primeira, segunda]);
+    expect(escrita()).toHaveLength(1);
+    expect(p.isBusy('delete', row)).toBe(false);
+
+    s.dlq.softDelete.mockRejectedValue(new Error('x'));
+    await p.remove(row);
+    expect(p.message.text).toContain('500');
+    expect(p.isBusy('delete', row)).toBe(false);
+
+    const form = await abrir('api-keys');
+    form.openCreate();
+    form.form = { name: 'x' };
+    const salvando = Promise.all([form.submitForm(), form.submitForm()]);
+    expect(form.saving).toBe(true);
+    await salvando;
+    expect(form.saving).toBe(false);
+    expect(escrita()).toHaveLength(1);
   });
 
   it('AC-5: envia os dois headers de credencial', async () => {

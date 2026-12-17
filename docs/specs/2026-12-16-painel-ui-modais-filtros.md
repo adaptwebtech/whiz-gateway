@@ -36,6 +36,14 @@ devolvem **50 registros por padrão**: o painel mostrava só esses 50, sem avisa
   exibição, o filtro, a busca e o formulário; continua ao trocar de aba e volta ao do navegador com "Limpar
   filtros" ou ao recarregar a página. Relógio = horário do navegador; globo = fuso escolhido; a dica de ambos
   traz o fuso e o valor original. O detalhe da linha mostra o horário ajustado e o original.
+- **Expirado:** redirecionamento com `data_expiracao` menor ou igual a agora recebe o selo "Expirado", na
+  lista e no detalhe. É a regra do backend, que só despacha com `data_expiracao > agora`.
+- **Carregamento:** a primeira carga e a troca de aba mostram um esqueleto; recarregar mantém as linhas. O
+  botão da ação em andamento mostra um spinner e ignora novos cliques.
+- **Transições:** a altura da tabela acompanha o conteúdo; ao trocar de aba ela fecha, abre com o esqueleto e
+  cresce com os dados. O realce da aba desliza até a escolhida. Modais abrem e fecham com fade. Tudo é desligado com `prefers-reduced-motion`.
+- **Rolagem:** modal aberto trava a rolagem da página, que volta ao fechar. Na rolagem horizontal (tabela e
+  abas), o lado que ainda tem conteúdo some em degradê.
 - **Pico CSS** fixado em `2.1.1`, última versão publicada (repositório arquivado), com SRI.
 
 ## 4. Acceptance criteria
@@ -58,3 +66,7 @@ devolvem **50 registros por padrão**: o painel mostrava só esses 50, sem avisa
   avisa o efeito de cada um, envia `null` se confirmado e nada se recusado.
 - **AC-12** Given um fuso escolhido, Then exibição, filtro, busca e formulário usam esse fuso, com o
   deslocamento vigente na própria data (horário de verão), e o valor original continua visível.
+- **AC-13** Given um redirecionamento, When `data_expiracao` é menor ou igual a agora, Then ele aparece como
+  expirado; sem data, ou com data futura, não.
+- **AC-14** Given salvar, excluir ou reenviar em andamento, Then o botão indica carregamento, um segundo clique
+  não repete a requisição, e o estado é desfeito também em caso de erro.
