@@ -91,6 +91,7 @@ O painel faz parte do contrato de cada recurso. **Toda alteração em schema, ro
 - Rota base ou verbo alterado → ajustar `base` e capacidades (`updateFields: null` remove edição; `canDelete: false` esconde exclusão).
 - Guard alterado → ajustar `auth`: `'admin'` (Bearer), `'apikey'` (x-api-key) ou `'both'`.
 - Recurso CRUD novo → nova entrada em `RESOURCES`; recurso removido → remover a entrada.
+- Ícone da aba → `icon` (um `<symbol id="i-…">` do próprio arquivo).
 - Lista com `limit`/`offset` → `paged: true`. Filtros da lista → `filters`. Recurso sem edição, mas com detalhe → `canView: true`.
 
 `ui-painel-contrato.spec.ts` falha se os campos do painel e os dos DTOs divergirem.

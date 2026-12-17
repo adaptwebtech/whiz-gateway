@@ -56,6 +56,8 @@
         --gw-neutral: #474d5c;
         --gw-warn-bg: #fdf0d0;
         --gw-warn: #7a4b00;
+        --gw-scroll: rgba(71, 77, 92, 0.3);
+        --gw-scroll-hover: rgba(71, 77, 92, 0.55);
       }
       :root[data-theme='dark'] {
         --pico-background-color: #12141b;
@@ -83,10 +85,88 @@
         --gw-neutral: #c1c7d6;
         --gw-warn-bg: #40310f;
         --gw-warn: #ffd589;
+        --gw-scroll: rgba(193, 199, 214, 0.22);
+        --gw-scroll-hover: rgba(193, 199, 214, 0.45);
       }
       :root {
         --pico-font-size: 15px;
         --pico-border-radius: 0.5rem;
+      }
+      /* Barras de rolagem discretas. Onde existe ::-webkit-scrollbar ele é melhor
+         (cantos redondos, sem setas), mas scrollbar-color o desativaria. */
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-track,
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 5px;
+        background: var(--gw-scroll) content-box;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        border-width: 2px;
+        background-color: var(--gw-scroll-hover);
+      }
+      @supports not selector(::-webkit-scrollbar) {
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: var(--gw-scroll) transparent;
+        }
+      }
+      /* Modal aberto trava a rolagem da página; o espaço da barra fica reservado
+         para o conteúdo não pular. */
+      :root {
+        scrollbar-gutter: stable;
+        transition: background-color 0.22s ease-out;
+      }
+      :root:has(dialog[open]) {
+        overflow: hidden;
+        /* O fundo do modal (75% opaco) não cobre o espaço da barra; a raiz o imita. */
+        background-color: color-mix(
+          in srgb,
+          rgb(from var(--pico-modal-overlay-background-color) r g b / 1) 75%,
+          var(--pico-background-color)
+        );
+      }
+      body {
+        min-height: 100vh;
+        background: var(--pico-background-color);
+      }
+      /* Rolagem horizontal: o lado que tem mais conteúdo some em degradê (ver
+         watchEdges). As duas últimas camadas preservam borda e barra de rolagem. */
+      @property --gw-fade-left {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+      }
+      @property --gw-fade-right {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+      }
+      .edges {
+        mask:
+          linear-gradient(
+            to right,
+            transparent,
+            #000 var(--gw-fade-left) calc(100% - var(--gw-fade-right)),
+            transparent
+          ),
+          linear-gradient(#000 0 0) top / 100% 1px no-repeat,
+          linear-gradient(#000 0 0) bottom / 100% 11px no-repeat;
+        transition:
+          --gw-fade-left 0.2s,
+          --gw-fade-right 0.2s;
+      }
+      .edges[data-left] {
+        --gw-fade-left: 3rem;
+      }
+      .edges[data-right] {
+        --gw-fade-right: 3rem;
       }
       [x-cloak] {
         display: none !important;
@@ -130,6 +210,108 @@
         text-decoration: underline;
       }
 
+      /* Botões */
+      .ico {
+        flex: none;
+        width: 1.1em;
+        height: 1.1em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .compact button,
+      dialog footer button[type] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        font-weight: 600;
+        transition:
+          background 0.18s,
+          color 0.18s,
+          border-color 0.18s,
+          box-shadow 0.18s,
+          transform 0.12s;
+      }
+      button:is(.primary, .outline, .danger)[type] {
+        border-radius: 0.65rem;
+      }
+      button:is(.primary, .outline, .danger)[type]:active {
+        transform: scale(0.96);
+      }
+      button.primary[type] {
+        border-color: transparent;
+        background: linear-gradient(120deg, #d3157c, #a21caf 55%, #7c3aed) border-box;
+        background-size: 170% 100%;
+        color: #fff;
+        box-shadow: 0 2px 10px rgba(190, 24, 130, 0.35);
+        transition:
+          background-position 0.35s,
+          box-shadow 0.18s,
+          transform 0.12s;
+      }
+      button.primary[type]:hover {
+        background-position: 100% 0;
+        box-shadow: 0 4px 18px rgba(150, 40, 200, 0.45);
+      }
+      button.outline[type] {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--pico-primary) 13%, transparent);
+        color: var(--pico-primary);
+      }
+      button.outline[type]:hover {
+        background: color-mix(in srgb, var(--pico-primary) 24%, transparent);
+      }
+      button.outline.secondary[type] {
+        background: var(--gw-neutral-bg);
+        color: var(--pico-color);
+      }
+      button.outline.secondary[type]:hover {
+        background: color-mix(in srgb, var(--gw-neutral-bg) 82%, var(--pico-color));
+      }
+      button.danger[type] {
+        border-color: transparent;
+        background: var(--gw-err-bg);
+        color: var(--gw-err);
+      }
+      button.danger[type]:hover,
+      button.danger.solid[type] {
+        background: #d92d20;
+        color: #fff;
+      }
+      button.danger.solid[type] {
+        box-shadow: 0 2px 10px rgba(217, 45, 32, 0.35);
+      }
+      button.danger.solid[type]:hover {
+        background: #b42318;
+      }
+      /* Em andamento: o ícone dá lugar ao spinner */
+      button[aria-busy='true'] {
+        pointer-events: none;
+      }
+      button[aria-busy='true'] .ico {
+        display: none;
+      }
+      button[aria-busy='true'][type]::before {
+        flex: none;
+        width: 1.1em;
+        height: 1.1em;
+        margin: 0;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        background: none;
+        content: '';
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+
       /* Cabeçalho */
       body > .topbar {
         padding-block: 0;
@@ -157,7 +339,6 @@
         display: inline-block;
         width: 0.55rem;
         height: 0.55rem;
-        margin-right: 0.35rem;
         border-radius: 50%;
         background: #d99a1c;
       }
@@ -165,29 +346,49 @@
         background: #26a566;
       }
       .tabs {
+        position: relative;
         display: flex;
         justify-content: flex-start;
         gap: 0.25rem;
         overflow-x: auto;
-        scrollbar-width: thin;
       }
       .tabs button {
         width: auto;
         margin: 0;
         padding: 0.6rem 0.85rem;
         border: 0;
-        border-bottom: 3px solid transparent;
         border-radius: 0;
         background: none;
         color: var(--pico-muted-color);
         font-size: 0.92rem;
         white-space: nowrap;
       }
+      /* Realce da aba marcada: um só elemento, que desliza (ver moveTabHighlight) */
+      .tab-highlight {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 0;
+        border-bottom: 3px solid var(--pico-primary-background);
+        border-radius: 0.5rem 0.5rem 0 0;
+        background: color-mix(in srgb, var(--pico-primary) 10%, transparent);
+        pointer-events: none;
+      }
+      .tab-highlight.ready {
+        transition:
+          transform 0.32s cubic-bezier(0.3, 0.8, 0.3, 1),
+          width 0.32s cubic-bezier(0.3, 0.8, 0.3, 1);
+      }
+      .tabs button .ico {
+        transition: transform 0.2s;
+      }
+      .tabs button:hover .ico,
+      .tabs button[aria-selected='true'] .ico {
+        transform: translateY(-1px) scale(1.12);
+      }
       .tabs button:hover {
         color: var(--pico-color);
       }
       .tabs button[aria-selected='true'] {
-        border-bottom-color: var(--pico-primary-background);
         color: var(--pico-primary);
         font-weight: 600;
       }
@@ -253,6 +454,51 @@
       }
 
       /* Tabela */
+      #table-box {
+        height: 0;
+        overflow: hidden;
+        transition: height 0.3s cubic-bezier(0.3, 0.8, 0.3, 1);
+      }
+      tbody tr {
+        animation: row-in 0.22s ease-out backwards;
+        animation-delay: calc(var(--i) * 14ms);
+      }
+      @keyframes row-in {
+        from {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+      }
+      .skeleton > div {
+        display: grid;
+        grid-template-columns: 2.2fr 1fr 1.6fr 1.2fr 0.9fr;
+        gap: 1.5rem;
+        padding: 0.9rem;
+        border-bottom: 1px solid var(--gw-border);
+      }
+      .skeleton > div:last-child {
+        border-bottom: 0;
+      }
+      .skeleton i {
+        height: 0.85rem;
+        border-radius: 0.4rem;
+        background: linear-gradient(
+            90deg,
+            var(--gw-neutral-bg) 35%,
+            color-mix(in srgb, var(--gw-neutral-bg) 60%, var(--gw-surface)) 50%,
+            var(--gw-neutral-bg) 65%
+          )
+          0 0 / 300% 100%;
+        animation: shimmer 1.2s linear infinite;
+      }
+      @keyframes shimmer {
+        from {
+          background-position: 100% 0;
+        }
+        to {
+          background-position: 0 0;
+        }
+      }
       .table-wrap {
         overflow-x: auto;
         border-block: 1px solid var(--gw-border);
@@ -263,7 +509,7 @@
       }
       th,
       td {
-        padding: 0.55rem 0.9rem;
+        padding: 0.55rem 0.75rem;
         border-color: var(--gw-border);
         background: var(--gw-surface);
       }
@@ -294,7 +540,7 @@
         white-space: nowrap;
       }
       td.cell.json {
-        max-width: 11rem;
+        max-width: 8rem;
         font-family: var(--pico-font-family-monospace);
         font-size: 0.78rem;
       }
@@ -315,20 +561,30 @@
         text-align: right;
         white-space: nowrap;
       }
+      /* As ações ficam fixas à direita: o degradê desse lado começa nelas. */
+      .table-wrap.edges {
+        --gw-fade-right: 0px;
+      }
+      th.actions::before,
+      td.actions::before {
+        position: absolute;
+        inset: 0 100% 0 -3rem;
+        background: inherit;
+        mask: linear-gradient(to left, #000, transparent);
+        opacity: 0;
+        transition: opacity 0.2s;
+        content: '';
+        pointer-events: none;
+      }
+      [data-right] .actions::before {
+        opacity: 1;
+      }
       .compact td.actions button {
         width: auto;
         margin: 0 0 0 0.25rem;
         height: auto;
         padding: 0.2rem 0.6rem;
         font-size: 0.78rem;
-      }
-      button.danger {
-        border-color: var(--gw-err);
-        background: none;
-        color: var(--gw-err);
-      }
-      button.danger:hover {
-        background: var(--gw-err-bg);
       }
       .badge {
         padding: 0.12rem 0.5rem;
@@ -340,6 +596,16 @@
       .badge.yes {
         background: var(--gw-ok-bg);
         color: var(--gw-ok);
+      }
+      .badge.expired {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-left: 0.4rem;
+        background: var(--gw-err-bg);
+        color: var(--gw-err);
+        font-weight: 600;
+        vertical-align: middle;
       }
       .muted {
         color: var(--pico-muted-color);
@@ -380,7 +646,38 @@
         color: var(--gw-err);
       }
 
-      /* Modais */
+      /* Modais: `allow-discrete` mantém o modal visível até o fade de saída acabar */
+      dialog {
+        opacity: 0;
+        transition:
+          opacity 0.22s ease-out,
+          display 0.22s allow-discrete,
+          overlay 0.22s allow-discrete;
+      }
+      dialog > article {
+        transform: translateY(14px) scale(0.98);
+        transition: transform 0.22s ease-out;
+      }
+      dialog[open] {
+        opacity: 1;
+      }
+      dialog[open] > article {
+        transform: none;
+      }
+      @starting-style {
+        dialog[open] {
+          opacity: 0;
+        }
+        dialog[open] > article {
+          transform: translateY(14px) scale(0.98);
+        }
+      }
+      dialog:not([open]) {
+        pointer-events: none;
+      }
+      dialog::backdrop {
+        background: none;
+      }
       dialog article {
         width: 100%;
         max-width: 34rem;
@@ -510,10 +807,25 @@
         cursor: pointer;
         font-size: 0.88rem;
       }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          transition: none !important;
+          animation-duration: 0.01ms !important;
+          animation-delay: 0s !important;
+        }
+      }
       @media (max-width: 640px) {
         th.actions,
         td.actions {
           position: static;
+        }
+        .actions::before {
+          display: none;
+        }
+        .table-wrap.edges[data-right] {
+          --gw-fade-right: 3rem;
         }
         .detail {
           grid-template-columns: 1fr;
@@ -535,6 +847,29 @@
         <circle cx="12" cy="12" r="9" />
         <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
       </symbol>
+      <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01" /></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l2 3h4l2-3h5" /><path d="M6 5h12l3 8v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4z" /></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M16 7l3 3" /></symbol>
+      <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /><path d="M6.5 10v4a3.5 3.5 0 0 0 3.5 3.5h4" /></symbol>
+      <symbol id="i-route" viewBox="0 0 24 24"><path d="M4 20v-7a4 4 0 0 1 4-4h12" /><path d="m15 4 5 5-5 5" /></symbol>
+      <symbol id="i-mail-x" viewBox="0 0 24 24"><path d="M21 11V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8" /><path d="m3 7 9 6 9-6M17 16l4 4M21 16l-4 4" /></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z" /><path d="M12 10v4M12 17h.01" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.5" /></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 20v-5h-5" /></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4V4h11v1" /></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></symbol>
+      <symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5" /></symbol>
+      <symbol id="i-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></symbol>
+      <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 3v18M12 8l7-1M12 12h9M12 16l7 1" /></symbol>
+      <symbol id="i-expired" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></symbol>
     </svg>
     <header class="topbar compact">
       <div class="container-fluid">
@@ -545,21 +880,26 @@
           type="button"
           class="outline secondary"
           @click="cycleTheme()"
-          x-text="'Tema: ' + themeLabel"
-        ></button>
+        >
+          <svg class="ico" aria-hidden="true"><use :href="'#i-' + theme"></use></svg>
+          <span x-text="'Tema: ' + themeLabel"></span>
+        </button>
         <button type="button" class="outline secondary" @click="openCreds()">
-          <span class="dot" :class="{ on: hasCreds }"></span>Credenciais
+          <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>Credenciais<span class="dot" :class="{ on: hasCreds }"></span>
         </button>
       </div>
-      <nav class="tabs container-fluid" role="tablist" aria-label="Recursos">
+      <nav id="tabs" class="tabs edges container-fluid" role="tablist" aria-label="Recursos">
+        <span class="tab-highlight" aria-hidden="true"></span>
         <template x-for="r in resources" :key="r.name">
           <button
             type="button"
             role="tab"
-            :aria-selected="active === r.name"
+            :aria-selected="tab === r.name"
             @click="select(r.name)"
-            x-text="r.label"
-          ></button>
+          >
+            <svg class="ico" aria-hidden="true"><use :href="'#i-' + r.icon"></use></svg>
+            <span x-text="r.label"></span>
+          </button>
         </template>
       </nav>
     </header>
@@ -569,10 +909,13 @@
         <h2 class="grow" x-text="current.label"></h2>
         <button
           type="button"
+          class="primary"
           x-show="current.createFields"
           @click="openCreate()"
-          x-text="current.createTitle"
-        ></button>
+        >
+          <svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>
+          <span x-text="current.createTitle"></span>
+        </button>
       </div>
       <p class="note" x-show="current.note" x-text="current.note"></p>
 
@@ -589,7 +932,7 @@
           x-show="message.auth"
           @click="openCreds()"
         >
-          Informar credenciais
+          <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>Informar credenciais
         </button>
       </div>
 
@@ -609,15 +952,17 @@
             x-show="search"
             @click="search = ''; refresh(true)"
           >
-            Limpar busca
+            <svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg>Limpar busca
           </button>
           <button
             type="button"
             class="outline"
             :aria-expanded="showFilters"
             @click="showFilters = !showFilters"
-            x-text="'Filtros' + (filterCount ? ' (' + filterCount + ')' : '')"
-          ></button>
+          >
+            <svg class="ico" aria-hidden="true"><use href="#i-filter"></use></svg>
+            <span x-text="'Filtros' + (filterCount ? ' (' + filterCount + ')' : '')"></span>
+          </button>
           <button
             type="button"
             class="outline secondary"
@@ -625,7 +970,7 @@
             :disabled="loading"
             @click="load()"
           >
-            Recarregar
+            <svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg>Recarregar
           </button>
         </div>
 
@@ -707,105 +1052,120 @@
           <button type="button" class="plain" @click="clearAll()">Limpar tudo</button>
         </div>
 
-        <div class="table-wrap" :aria-busy="loading && !total">
-          <table x-show="rows.length">
-            <thead>
-              <tr>
-                <template x-for="c in columns" :key="c">
-                  <th
-                    scope="col"
-                    :aria-sort="sort.key === c ? (sort.dir === 'asc' ? 'ascending' : 'descending') : null"
-                  >
-                    <button
-                      type="button"
-                      @click="toggleSort(c)"
-                      x-text="c + (sort.key === c ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ' ↕')"
-                    ></button>
-                  </th>
-                </template>
-                <th scope="col" class="actions">ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              <template x-for="(row, i) in rows" :key="rowKey(row, i)">
-                <tr
-                  :class="{ clickable: current.updateFields || current.canView }"
-                  @click="onRowClick(row)"
-                >
-                  <template x-for="c in columns" :key="c">
-                    <td
-                      class="cell"
-                      :class="{ json: isJson(row[c]) }"
-                      :title="fmt(row[c])"
-                      @click="copyCell($event, row[c])"
-                    >
-                      <span :class="cellClass(c, row[c])" x-text="display(c, row[c])"></span>
-                      <template x-if="isDate(c, row[c])">
-                        <span
-                          class="tz-icon"
-                          :class="{ on: timezone }"
-                          role="img"
-                          title=""
-                          :aria-label="tzInfo(row[c])"
-                          @mouseenter="showTip($event, tzInfo(row[c]))"
-                          @mouseleave="hideTip()"
-                          @click.stop="showTip($event, tzInfo(row[c]))"
-                          ><svg aria-hidden="true">
-                            <use :href="timezone ? '#i-globe' : '#i-clock'"></use></svg
-                        ></span>
-                      </template>
-                    </td>
-                  </template>
-                  <td class="actions" @click.stop>
-                    <button
-                      type="button"
-                      x-show="current.canView"
-                      class="outline secondary"
-                      @click="openDetail(row)"
-                    >
-                      Ver
-                    </button>
-                    <button
-                      type="button"
-                      x-show="current.canTest"
-                      class="outline secondary"
-                      @click="testEndpoint(row)"
-                    >
-                      Testar
-                    </button>
-                    <button
-                      type="button"
-                      x-show="current.canResend"
-                      class="outline"
-                      @click="resend(row)"
-                    >
-                      Reenviar
-                    </button>
-                    <button
-                      type="button"
-                      x-show="current.updateFields"
-                      class="outline"
-                      @click="openEdit(row)"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      x-show="current.canDelete"
-                      class="danger"
-                      @click="remove(row)"
-                    >
-                      Excluir
-                    </button>
-                  </td>
-                </tr>
+        <!-- A altura da caixa acompanha a do conteúdo, com transição (ver watchTable) -->
+        <div id="table-box">
+          <div class="table-wrap edges">
+            <div class="skeleton" x-show="loading && !total" aria-hidden="true">
+              <template x-for="i in 8" :key="i">
+                <div><i></i><i></i><i></i><i></i><i></i></div>
               </template>
-            </tbody>
-          </table>
-          <div class="empty muted" x-show="!rows.length">
-            <span
-              x-text="loading ? 'Carregando…' : total ? 'Nenhum registro corresponde à busca e aos filtros.' : 'Sem registros.'"
-            ></span>
+            </div>
+            <table x-show="rows.length">
+              <thead>
+                <tr>
+                  <template x-for="c in columns" :key="c">
+                    <th
+                      scope="col"
+                      :aria-sort="sort.key === c ? (sort.dir === 'asc' ? 'ascending' : 'descending') : null"
+                    >
+                      <button
+                        type="button"
+                        @click="toggleSort(c)"
+                        x-text="c + (sort.key === c ? (sort.dir === 'asc' ? ' ↑' : ' ↓') : ' ↕')"
+                      ></button>
+                    </th>
+                  </template>
+                  <th scope="col" class="actions">ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(row, i) in rows" :key="rowKey(row, i)">
+                  <tr
+                    :class="{ clickable: current.updateFields || current.canView }"
+                    :style="{ '--i': Math.min(i, 20) }"
+                    @click="onRowClick(row)"
+                  >
+                    <template x-for="c in columns" :key="c">
+                      <td
+                        class="cell"
+                        :class="{ json: isJson(row[c]) }"
+                        :title="fmt(row[c])"
+                        @click="copyCell($event, row[c])"
+                      >
+                        <span :class="cellClass(c, row[c])" x-text="display(c, row[c])"></span>
+                        <template x-if="isDate(c, row[c])">
+                          <span
+                            class="tz-icon"
+                            :class="{ on: timezone }"
+                            role="img"
+                            title=""
+                            :aria-label="tzInfo(row[c])"
+                            @mouseenter="showTip($event, tzInfo(row[c]))"
+                            @mouseleave="hideTip()"
+                            @click.stop="showTip($event, tzInfo(row[c]))"
+                            ><svg aria-hidden="true">
+                              <use :href="timezone ? '#i-globe' : '#i-clock'"></use></svg
+                          ></span>
+                        </template>
+                        <template x-if="isExpired(c, row[c])">
+                          <span class="badge expired"><svg class="ico" aria-hidden="true"><use href="#i-expired"></use></svg>Expirado</span>
+                        </template>
+                      </td>
+                    </template>
+                    <td class="actions" @click.stop>
+                      <button
+                        type="button"
+                        x-show="current.canView"
+                        class="outline secondary"
+                        @click="openDetail(row)"
+                      >
+                        <svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg>Ver
+                      </button>
+                      <button
+                        type="button"
+                        x-show="current.canTest"
+                        class="outline secondary"
+                        :aria-busy="isBusy('test', row)"
+                        @click="testEndpoint(row)"
+                      >
+                        <svg class="ico" aria-hidden="true"><use href="#i-pulse"></use></svg>Testar
+                      </button>
+                      <button
+                        type="button"
+                        x-show="current.canResend"
+                        class="outline"
+                        :aria-busy="isBusy('resend', row)"
+                        @click="resend(row)"
+                      >
+                        <svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg>Reenviar
+                      </button>
+                      <button
+                        type="button"
+                        x-show="current.updateFields"
+                        class="outline"
+                        @click="openEdit(row)"
+                      >
+                        <svg class="ico" aria-hidden="true"><use href="#i-pencil"></use></svg>Editar
+                      </button>
+                      <button
+                        type="button"
+                        x-show="current.canDelete"
+                        class="danger"
+                        :aria-busy="isBusy('delete', row)"
+                        @click="remove(row)"
+                      >
+                        <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg>Excluir
+                      </button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="empty muted" x-show="!rows.length && !(loading && !total)">
+              <span
+                x-text="total ? 'Nenhum registro corresponde à busca e aos filtros.' : 'Sem registros.'"
+              ></span>
+            </div>
           </div>
         </div>
 
@@ -817,10 +1177,11 @@
               class="outline secondary"
               x-show="truncated"
               :disabled="loading"
+              :aria-busy="loading"
               title="Busca, filtros e ordenação só alcançam os registros carregados"
               @click="loadMore()"
             >
-              Carregar mais
+              <svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>Carregar mais
             </button>
           </div>
           <label>
@@ -856,7 +1217,7 @@
     </main>
 
     <!-- Criar / editar -->
-    <dialog id="dlg-form" aria-labelledby="dlg-form-title" @close="resetForm()">
+    <dialog id="dlg-form" aria-labelledby="dlg-form-title">
       <article>
         <header>
           <button type="button" aria-label="Fechar" rel="prev" @click="closeDialog('dlg-form')"></button>
@@ -890,17 +1251,20 @@
           </button>
           <button
             type="submit"
+            class="primary"
             form="form-resource"
             :aria-busy="saving"
             :disabled="saving"
-            x-text="editingId !== null ? 'Salvar' : 'Criar'"
-          ></button>
+          >
+            <svg class="ico" aria-hidden="true"><use :href="editingId !== null ? '#i-check' : '#i-plus'"></use></svg>
+            <span x-text="editingId !== null ? 'Salvar' : 'Criar'"></span>
+          </button>
         </footer>
       </article>
     </dialog>
 
     <!-- Detalhe (recursos sem criação nem edição no backend) -->
-    <dialog id="dlg-detail" aria-labelledby="dlg-detail-title" @close="detail = null">
+    <dialog id="dlg-detail" aria-labelledby="dlg-detail-title">
       <article class="wide">
         <header>
           <button type="button" aria-label="Fechar" rel="prev" @click="closeDialog('dlg-detail')"></button>
@@ -925,6 +1289,9 @@
                         class="muted"
                         x-text="(timezone ? 'ajustado para ' : 'fuso do navegador, ') + zoneLabel(detail[k])"
                       ></small>
+                      <template x-if="isExpired(k, detail[k])">
+                        <span class="badge expired"><svg class="ico" aria-hidden="true"><use href="#i-expired"></use></svg>Expirado</span>
+                      </template>
                     </div>
                     <div>
                       <code x-text="detail[k]"></code>
@@ -944,18 +1311,27 @@
             type="button"
             class="danger"
             x-show="current.canDelete"
+            :aria-busy="detail && isBusy('delete', detail)"
             @click="remove(detail)"
           >
-            Excluir
+            <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg>Excluir
           </button>
           <button
             type="button"
             class="outline secondary"
             @click="copyText(JSON.stringify(detail, null, 2)); copied = true"
-            x-text="copied ? 'Copiado' : 'Copiar JSON'"
-          ></button>
-          <button type="button" x-show="current.canResend" @click="resend(detail)">
-            Reenviar
+          >
+            <svg class="ico" aria-hidden="true"><use :href="copied ? '#i-check' : '#i-copy'"></use></svg>
+            <span x-text="copied ? 'Copiado' : 'Copiar JSON'"></span>
+          </button>
+          <button
+            type="button"
+            class="primary"
+            x-show="current.canResend"
+            :aria-busy="detail && isBusy('resend', detail)"
+            @click="resend(detail)"
+          >
+            <svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg>Reenviar
           </button>
         </footer>
       </article>
@@ -996,15 +1372,15 @@
         </form>
         <footer>
           <button type="button" class="danger" x-show="hasCreds" @click="forgetCreds()">
-            Esquecer
+            <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg>Esquecer
           </button>
-          <button type="submit" form="form-creds">Salvar</button>
+          <button type="submit" class="primary" form="form-creds"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg>Salvar</button>
         </footer>
       </article>
     </dialog>
 
     <!-- Chave crua recém-criada (api-keys) -->
-    <dialog id="dlg-secret" aria-labelledby="dlg-secret-title" @cancel.prevent @close="createdSecret = ''">
+    <dialog id="dlg-secret" aria-labelledby="dlg-secret-title" @cancel.prevent @close="forgetSecret()">
       <article>
         <header><h2 id="dlg-secret-title">Chave criada</h2></header>
         <p>Copie agora. Ela não poderá ser exibida de novo.</p>
@@ -1015,9 +1391,12 @@
           </button>
           <button
             type="button"
+            class="primary"
             @click="copyText(createdSecret); copied = true"
-            x-text="copied ? 'Copiada' : 'Copiar chave'"
-          ></button>
+          >
+            <svg class="ico" aria-hidden="true"><use :href="copied ? '#i-check' : '#i-copy'"></use></svg>
+            <span x-text="copied ? 'Copiada' : 'Copiar chave'"></span>
+          </button>
         </footer>
       </article>
     </dialog>
@@ -1029,7 +1408,14 @@
         <p style="overflow-wrap: anywhere; white-space: pre-line" x-text="confirmation.text"></p>
         <footer>
           <button type="button" class="secondary outline" @click="answer(false)">Cancelar</button>
-          <button type="button" @click="answer(true)" x-text="confirmation.action"></button>
+          <button
+            type="button"
+            :class="confirmation.icon === 'trash' ? 'danger solid' : 'primary'"
+            @click="answer(true)"
+          >
+            <svg class="ico" aria-hidden="true"><use :href="'#i-' + confirmation.icon"></use></svg>
+            <span x-text="confirmation.action"></span>
+          </button>
         </footer>
       </article>
     </dialog>
@@ -1071,6 +1457,7 @@
       const RESOURCES = [
         {
           name: 'ambientes',
+          icon: 'server',
           label: 'Ambientes',
           createTitle: 'Novo ambiente',
           editTitle: 'Editar ambiente',
@@ -1095,6 +1482,7 @@
         },
         {
           name: 'inboxes',
+          icon: 'inbox',
           label: 'Inboxes',
           detailTitle: 'Inbox',
           canView: true,
@@ -1127,6 +1515,7 @@
         },
         {
           name: 'api-keys',
+          icon: 'key',
           label: 'Chaves de API',
           detailTitle: 'Chave de API',
           canView: true,
@@ -1148,6 +1537,7 @@
         },
         {
           name: 'flow-callbacks',
+          icon: 'flow',
           label: 'Flow Callbacks',
           detailTitle: 'Flow callback',
           canView: true,
@@ -1168,6 +1558,7 @@
         },
         {
           name: 'redirecionamentos',
+          icon: 'route',
           label: 'Redirecionamentos',
           detailTitle: 'Redirecionamento',
           canView: true,
@@ -1222,6 +1613,7 @@
         },
         {
           name: 'dead-letter',
+          icon: 'mail-x',
           label: 'Mensagens Mortas',
           detailTitle: 'Mensagem morta',
           canView: true,
@@ -1243,6 +1635,7 @@
         },
         {
           name: 'meta-error-logs',
+          icon: 'alert',
           label: 'Erros da Meta',
           detailTitle: 'Erro da Meta',
           canView: true,
@@ -1372,10 +1765,15 @@
         let raw = []; // [{ row, text }], na ordem devolvida pelo backend
         let loadSeq = 0;
         let answerFn = null;
+        let tabSeq = 0;
+        let tableCollapsed = false;
+        let syncTable = () => {};
 
         return {
           resources: RESOURCES,
-          active: RESOURCES[0].name,
+          tab: RESOURCES[0].name, // aba marcada
+          active: RESOURCES[0].name, // recurso na tela; segue `tab` após a tabela fechar
+          now: Date.now(),
           creds: { admin: '', apiKey: '' },
           credsForm: { admin: '', apiKey: '', remember: false },
           theme: 'auto',
@@ -1409,11 +1807,12 @@
           editingId: null,
           formError: '',
           saving: false,
+          busy: {},
 
           detail: null,
           createdSecret: '',
           copied: false,
-          confirmation: { title: '', text: '', action: '' },
+          confirmation: { title: '', text: '', action: '', icon: 'check' },
           message: { text: '', ok: true, auth: false },
           toast: { show: false, text: '' },
           toastTimer: null,
@@ -1433,6 +1832,9 @@
             if (THEMES[theme]) this.theme = theme;
             const size = store.get(LOCAL, 'whizGwPageSize');
             if (size) this.setPageSize(size);
+            this.watchTable();
+            this.watchTabs();
+            document.querySelectorAll?.('.edges').forEach((el) => this.watchEdges(el));
             this.readCreds();
             if (!this.hasCreds) this.openCreds();
             await this.load();
@@ -1484,10 +1886,14 @@
             const el = document.getElementById(id);
             if (el && el.open) el.close();
           },
-          ask(title, text, action) {
-            this.confirmation = { title, text, action };
+          ask(title, text, action, icon) {
+            this.confirmation = { title, text, action, icon };
             this.openDialog('dlg-confirm');
             return new Promise((resolve) => (answerFn = resolve));
+          },
+          forgetSecret() {
+            // Depois do fade, para a chave não sumir antes do modal.
+            setTimeout(() => (this.createdSecret = ''), 300);
           },
           answer(yes) {
             const resolve = answerFn;
@@ -1531,6 +1937,12 @@
 
           // ---------- carga ----------
           async select(name) {
+            const seq = ++tabSeq;
+            loadSeq++; // a carga da aba anterior não interessa mais
+            this.tab = name;
+            if (this.$nextTick) this.$nextTick(() => this.moveTabHighlight());
+            await this.collapseTable();
+            if (seq !== tabSeq) return;
             this.active = name;
             this.maxRows = LOAD_STEP;
             this.search = '';
@@ -1538,7 +1950,69 @@
             this.sort = { key: '', dir: 'asc' };
             this.setRows([], false);
             this.page = 1;
-            await this.load();
+            const loaded = this.load();
+            this.expandTable();
+            await loaded;
+          },
+
+          // ---------- realce da aba ----------
+          watchTabs() {
+            const nav = document.getElementById('tabs');
+            if (nav) new ResizeObserver(() => this.moveTabHighlight()).observe(nav);
+          },
+          moveTabHighlight() {
+            const nav = document.getElementById('tabs');
+            const tab = nav.querySelector('[aria-selected="true"]');
+            const mark = nav.querySelector('.tab-highlight');
+            if (!tab) return;
+            mark.style.width = tab.offsetWidth + 'px';
+            mark.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+            // Na primeira vez só aparece no lugar; daí em diante desliza.
+            if (!mark.classList.contains('ready')) {
+              void mark.offsetWidth;
+              mark.classList.add('ready');
+            }
+            // Em tela estreita, traz a aba escolhida para a parte visível.
+            const left = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+            const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            nav.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });
+          },
+
+          // ---------- bordas da rolagem horizontal ----------
+          // Marca de que lado ainda há conteúdo; o degradê é só CSS.
+          watchEdges(el) {
+            const sync = () => {
+              const rest = el.scrollWidth - el.clientWidth - el.scrollLeft;
+              el.toggleAttribute('data-left', el.scrollLeft > 1);
+              el.toggleAttribute('data-right', rest > 1);
+            };
+            el.addEventListener('scroll', sync, { passive: true });
+            const sizes = new ResizeObserver(sync);
+            for (const target of [el, ...el.children]) sizes.observe(target);
+          },
+
+          // ---------- altura animada da tabela ----------
+          watchTable() {
+            const box = document.getElementById('table-box');
+            if (!box) return;
+            const content = box.firstElementChild;
+            syncTable = () => {
+              if (!tableCollapsed) box.style.height = content.offsetHeight + 'px';
+            };
+            new ResizeObserver(() => syncTable()).observe(content);
+            // "Expirado" aparece sozinho quando a hora chega.
+            setInterval(() => (this.now = Date.now()), 30000);
+          },
+          async collapseTable() {
+            const box = document.getElementById('table-box');
+            if (!box) return;
+            tableCollapsed = true;
+            box.style.height = '0px';
+            await Promise.allSettled(box.getAnimations().map((a) => a.finished));
+          },
+          expandTable() {
+            tableCollapsed = false;
+            if (this.$nextTick) this.$nextTick(() => syncTable());
           },
 
           async load() {
@@ -1699,6 +2173,7 @@
           },
 
           get rangeText() {
+            if (this.loading && !this.total) return 'Carregando…';
             const all = this.total + (this.truncated ? '+' : '');
             const narrowed = !!this.search.trim() || this.activeFilters.length > 0;
             const first = this.rows.length ? (this.page - 1) * this.pageSize + 1 : 0;
@@ -1876,7 +2351,7 @@
             const editing = this.editingId !== null;
             let saved = null;
             const warnings = this.formFields().map((f) => this.fieldWarning(f)).filter(Boolean);
-            if (warnings.length && !(await this.ask('Salvar sem estes dados?', warnings.join('\n'), 'Salvar mesmo assim'))) {
+            if (warnings.length && !(await this.ask('Salvar sem estes dados?', warnings.join('\n'), 'Salvar mesmo assim', 'check'))) {
               this.saving = false;
               return;
             }
@@ -1891,8 +2366,9 @@
             } finally {
               this.saving = false;
             }
+            // O estado do modal só é refeito ao reabrir: limpá-lo aqui faria o
+            // conteúdo piscar enquanto ele some.
             this.closeDialog('dlg-form');
-            this.resetForm();
             const secret = !editing && resource.secretField && saved && saved[resource.secretField];
             if (secret) {
               this.createdSecret = secret;
@@ -1921,40 +2397,58 @@
             const id = row[this.current.idField];
             const name = row.nome || row.name || row.url;
             const text = name ? name + ' (' + id + ')' : String(id);
-            if (!(await this.ask('Excluir registro?', text, 'Excluir'))) return;
-            await this.act('DELETE', '/' + id, 'Excluído.');
+            if (!(await this.ask('Excluir registro?', text, 'Excluir', 'trash'))) return;
+            await this.act('delete', row, 'DELETE', '/' + id, 'Excluído.');
           },
 
           async resend(row) {
             const id = row[this.current.idField];
             const text = 'A mensagem ' + id + ' será enviada de novo ao ambiente da inbox.';
-            if (!(await this.ask('Reenviar mensagem?', text, 'Reenviar'))) return;
-            await this.act('POST', '/' + id + '/resend', 'Reenviada.');
+            if (!(await this.ask('Reenviar mensagem?', text, 'Reenviar', 'send'))) return;
+            await this.act('resend', row, 'POST', '/' + id + '/resend', 'Reenviada.');
           },
 
-          async act(method, path, done) {
-            this.closeDialog('dlg-detail');
+          busyKey(action, row) {
+            return action + ':' + this.active + ':' + row[this.current.idField];
+          },
+          isBusy(action, row) {
+            return !!this.busy[this.busyKey(action, row)];
+          },
+          // Marca a ação como em andamento e ignora um segundo clique nela.
+          async whileBusy(action, row, fn) {
+            const key = this.busyKey(action, row);
+            if (this.busy[key]) return;
+            this.busy[key] = true;
             try {
-              await this.req(method, this.current.base + path);
+              await fn();
             } catch (e) {
               this.fail(e);
-              return;
+            } finally {
+              delete this.busy[key];
             }
-            this.showToast(done);
-            await this.load();
+          },
+
+          async act(action, row, method, path, done) {
+            await this.whileBusy(action, row, async () => {
+              try {
+                await this.req(method, this.current.base + path);
+              } finally {
+                if (this.detail === row) this.closeDialog('dlg-detail');
+              }
+              this.showToast(done);
+              await this.load();
+            });
           },
 
           async testEndpoint(row) {
             const id = row[this.current.idField];
-            try {
+            await this.whileBusy('test', row, async () => {
               const r = await this.req('GET', this.current.base + '/' + id + '/test');
               const label = r.reachable
                 ? 'alcançável (HTTP ' + r.status + ', ' + r.elapsedMs + 'ms)'
                 : 'inalcançável: ' + (r.error || 'sem resposta');
               this.setMsg(r.url + ' — ' + label, r.reachable);
-            } catch (e) {
-              this.fail(e);
-            }
+            });
           },
 
           // Copia o conteúdo da célula SÓ quando o texto está truncado
@@ -2021,6 +2515,10 @@
             if (typeof v === 'boolean') return v ? 'sim' : 'não';
             if (this.isDate(key, v)) return formatDate(v, this.timezone);
             return this.fmt(v);
+          },
+          isExpired(key, v) {
+            // Mesma regra do backend: só vale com data_expiracao > agora.
+            return key === 'data_expiracao' && this.isDate(key, v) && new Date(v).getTime() <= this.now;
           },
           isDate(key, v) {
             return DATE_KEYS.includes(key) && !!v && !isNaN(new Date(v));
